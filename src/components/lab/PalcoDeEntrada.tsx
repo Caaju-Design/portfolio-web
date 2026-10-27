@@ -9,11 +9,20 @@ import { FilmeDePrisma } from "./FilmeDePrisma";
  *
  * Saiu do `JucaScreen` quando o Portinari virou a segunda porta (ADR-031):
  * dois palcos escritos à parte divergiriam no primeiro ajuste.
+ *
+ * `filme` é o fundo de cada produto: o Juca usa o `FilmeDePrisma` próprio, o
+ * Portinari o da Originkit (ADR-032). Cada porta tem que ser a dela.
  */
-export function PalcoDeEntrada({ children }: { children: ReactNode }) {
+export function PalcoDeEntrada({
+  children,
+  filme = <FilmeDePrisma />,
+}: {
+  children: ReactNode;
+  filme?: ReactNode;
+}) {
   return (
     <div className="entrada-palco min-h-[32rem] md:min-h-[38rem]">
-      <FilmeDePrisma />
+      {filme}
 
       <div className="relative z-10 grid w-full place-items-center px-(--espaco-5) py-(--espaco-8)">
         <div className="entrada-vidro">{children}</div>

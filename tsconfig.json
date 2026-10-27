@@ -25,6 +25,10 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@originkit/*": [
+        "./src/vendor/originkit/*",
+        "./src/components/lab/reserva-originkit/*"
       ]
     }
   },

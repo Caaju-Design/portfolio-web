@@ -1,4 +1,16 @@
+import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
+
+/**
+ * O Prism Film da Originkit é licenciado e NÃO vai para o espelho público (ADR-032): o
+ * `vitrine.yml` apaga `src/vendor/originkit/` do histórico antes de publicar. Aqui o alias
+ * escolhe o arquivo que existe — a Originkit no repositório privado, o filme próprio da Caáju
+ * no espelho. O `tsconfig.json` faz a mesma escolha para o `tsc`, pela ordem do `paths` (com curinga:
+ * o Next recusa `paths` de alvo duplo sem `*`).
+ */
+const originkit = existsSync(`${import.meta.dirname}/src/vendor/originkit/prism-film.tsx`)
+  ? "./src/vendor/originkit/prism-film.tsx"
+  : "./src/components/lab/reserva-originkit/prism-film.tsx";
 
 /** Headers de segurança globais — ver security-architecture.md §10 */
 const securityHeaders = [
@@ -31,6 +43,9 @@ const nextConfig: NextConfig = {
    * provável justamente porque o sintoma não aponta para ele.
    */
   transpilePackages: ["@caaju-design/caaju-ui-react"],
+  turbopack: {
+    resolveAlias: { "@originkit/prism-film": originkit },
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "storage.googleapis.com" }],

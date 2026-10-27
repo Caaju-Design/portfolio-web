@@ -43,3 +43,21 @@ export function clientAuth(): Auth {
 
   return instancia;
 }
+
+/**
+ * O Firebase do PORTINARI, não o do portfólio — só para a ponte do Google do card do
+ * Portinari no /lab (ADR-032). App NOMEADO: o `clientApp()` acima pega `getApps()[0]`, e um
+ * segundo app sem nome trocaria o projeto dele em silêncio.
+ *
+ * `null` sem configuração: o botão volta a ser só o link para o login de lá.
+ */
+export function portinariAuth(): Auth | null {
+  const config = {
+    apiKey: process.env.NEXT_PUBLIC_PORTINARI_FIREBASE_API_KEY,
+    authDomain: process.env.NEXT_PUBLIC_PORTINARI_FIREBASE_AUTH_DOMAIN,
+    projectId: process.env.NEXT_PUBLIC_PORTINARI_FIREBASE_PROJECT_ID,
+  };
+  if (!config.apiKey || !config.authDomain || !config.projectId) return null;
+  const app = getApps().find((a) => a.name === "portinari") ?? initializeApp(config, "portinari");
+  return getAuth(app);
+}
