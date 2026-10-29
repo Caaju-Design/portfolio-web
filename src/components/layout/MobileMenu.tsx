@@ -135,9 +135,13 @@ export function MobileMenu({ items }: { readonly items: readonly Item[] }) {
           </ul>
         </nav>
 
+        {/* Divisória como fundo, não borda: o `* { border-color }` do globals.css não tem
+            camada e vence todo utilitário de cor de borda (pendência 33). */}
+        <div aria-hidden="true" className="mt-8 h-px bg-on-inverted/15" />
+
         <Link
           href="/call"
-          className="mt-8 flex h-12 w-full items-center justify-center rounded-button bg-primary text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
+          className="mt-6 flex h-12 w-full items-center justify-center rounded-button bg-primary text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
         >
           Book a call
         </Link>
