@@ -275,6 +275,26 @@ html[data-intro="visto"] .intro {
   }
 }
 
+/* Card de case entrando no scroll (components/case/CaseCard.tsx).
+   Só onde o navegador sabe ligar animação à rolagem, e só para quem não
+   pediu menos movimento; nos outros o card fica parado, inteiro. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .case-entra {
+      animation: case-entra linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes case-entra {
+  from {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+
 /* ============================================================
    UTILITIES
    ============================================================ */

@@ -17,6 +17,10 @@ export type CaseSummary = {
   deepAccess: "open" | "gated" | "private";
   signals: SignalData[];
   seoDescription: string;
+  /** Capa do card no /work. Sem ela o card mostra o título sobre o preto. */
+  cover?: { src: string; alt: string };
+  /** O que foi feito, em pílulas no hover do card. Sem ele, o card usa o `role`. */
+  delivered?: string[];
 };
 
 /** Só cases publicados. Rascunho nunca aparece em índice nem em sitemap. */

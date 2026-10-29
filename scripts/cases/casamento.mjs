@@ -33,6 +33,13 @@ export const casamento = {
   tools: ["Next.js 16", "React 19", "TypeScript", "Tailwind", "three.js / WebGL", "Leaflet", "Vitest"],
   liveUrl: "https://casamento.caaju.com.br",
 
+  // O card do /work: capa e o que foi feito, nas pílulas do hover.
+  cover: {
+    src: "/cases/casamento/hero-devices.webp",
+    alt: "The invitation's hero, a watercolour painting with the G&E monogram, on a laptop and a phone",
+  },
+  delivered: ["Art direction", "UX", "Website", "Engineering"],
+
   deepAccess: "open",
   ndaLevel: "none",
   requiresApproval: false,
