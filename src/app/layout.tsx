@@ -76,7 +76,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Header />
-        <main id="main">{children}</main>
+        {/* A página é uma folha por cima do rodapé: ao chegar no fim, ela sobe e o revela
+            (ver Footer). Por isso o fundo explícito, a camada acima e as quinas de baixo. */}
+        <main
+          id="main"
+          className="relative z-10 rounded-b-(--radius-card) bg-bg shadow-2xl shadow-black/10"
+        >
+          {children}
+        </main>
         <Footer />
         <script
           type="application/ld+json"
