@@ -82,7 +82,10 @@ export function MobileMenu({ items }: { readonly items: readonly Item[] }) {
         aria-controls={id}
         aria-label={aberto ? "Close menu" : "Open menu"}
         onClick={() => setAberto((a) => !a)}
-        className="ml-1 flex size-9 shrink-0 items-center justify-center rounded-button bg-on-inverted text-inverted transition-opacity hover:opacity-90 md:hidden"
+        className={cn(
+          "ml-1 flex size-9 shrink-0 items-center justify-center rounded-button text-on-inverted transition-colors hover:bg-on-inverted/10 md:hidden",
+          aberto && "bg-on-inverted/10",
+        )}
       >
         {/* Os quatro pontos giram 45° ao abrir: o "::" vira um losango, e o rótulo diz o resto. */}
         <span
