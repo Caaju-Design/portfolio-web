@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ClientsMarquee } from "@/components/layout/ClientsMarquee";
 import { Container } from "@/components/ui/Container";
 import { footerNav, nav, site } from "@/lib/site";
 
@@ -15,6 +16,9 @@ export function Footer() {
    */
   return (
     <footer className="bg-inverted text-on-inverted">
+      <ClientsMarquee />
+      {/* Divisória como fundo, não borda: ver pendência 33. */}
+      <div aria-hidden="true" className="h-px bg-on-inverted/15" />
       <Container>
         <div className="grid gap-12 py-16 md:grid-cols-[2fr_1fr_1fr]">
           <div className="max-w-sm">

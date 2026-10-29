@@ -1,7 +1,5 @@
 import { Container } from "@/components/ui/Container";
-
-/** Logos entram quando a autorização de uso for confirmada (ver testimonials.md §7). */
-const clients = ["Carrefour Brasil", "Riskex", "RD", "Banco BRB", "Stone", "Idez"];
+import { clients } from "@/content/clients";
 
 export function ProofBar() {
   return (

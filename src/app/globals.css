@@ -235,6 +235,23 @@ h1, h2, h3, h4 {
   box-shadow: var(--sombra-cartao);
 }
 
+/* Faixa de clientes do rodapé (ClientsMarquee): a trilha tem a lista duas vezes e anda
+   metade de si mesma. As pontas somem num degradê de máscara — máscara só usa o alfa,
+   então o preto ali é transparência, não cor. */
+@theme {
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@utility marquee-fade {
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
