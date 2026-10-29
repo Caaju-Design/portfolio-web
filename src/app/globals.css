@@ -221,6 +221,61 @@ h1, h2, h3, h4 {
 }
 
 /* ============================================================
+   INTRO — a abertura do site (components/layout/Intro.tsx)
+   ============================================================
+   Linha do tempo, ~1,6s: letras sobem (120–600ms) → traço lima
+   cresce (500–900ms) → cortina sai para cima (1000–1600ms).
+   ⚠️ Fora de @layer como as regras de base acima: `display: none`
+      do `data-intro="visto"` precisa vencer qualquer utilitário. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--color-inverted);
+  pointer-events: none;
+  animation: intro-sai 600ms var(--ease-out-expo) 1000ms both;
+}
+
+html[data-intro="visto"] .intro {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+}
+
+.intro-letra {
+  display: inline-block;
+  animation: intro-sobe 500ms var(--ease-out-expo) both;
+}
+
+.intro-traco {
+  transform-origin: left;
+  animation: intro-cresce 400ms var(--ease-out-expo) 500ms both;
+}
+
+@keyframes intro-sobe {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes intro-cresce {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes intro-sai {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+
+/* ============================================================
    UTILITIES
    ============================================================ */
 /* ⚠️ Era gradiente de ciano para roxo. O sistema é de destaque único:

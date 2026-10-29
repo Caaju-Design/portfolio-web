@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Sora } from "next/font/google";
 import { Header } from "@/components/layout/Header";
+import { Intro } from "@/components/layout/Intro";
 import { Footer } from "@/components/layout/Footer";
 import { site } from "@/lib/site";
 /**
@@ -67,8 +68,19 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang={site.locale} data-tema="lima" className={sora.variable}>
+    // `suppressHydrationWarning`: o script abaixo pode marcar `data-intro` antes do React.
+    <html lang={site.locale} data-tema="lima" className={sora.variable} suppressHydrationWarning>
+      <head>
+        {/* Abertura uma vez por sessão (ver Intro). Roda antes da primeira pintura; o
+            try/catch cobre aba anônima e storage bloqueado, onde a abertura só toca sempre. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem("caaju-intro"))document.documentElement.dataset.intro="visto";else sessionStorage.setItem("caaju-intro","1")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-dvh antialiased">
+        <Intro />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-100 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"
