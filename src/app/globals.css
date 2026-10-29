@@ -42,6 +42,8 @@
   --color-on-primary: var(--cor-destaque-conteudo);
   --color-primary-text: var(--cor-destaque-texto);
   --color-primary-dim: var(--cor-destaque-texto);
+  /* Lima clarinho: a segunda faixa da chegada no rodapé. Fundo, nunca texto. */
+  --color-primary-tenue: var(--cor-destaque-tenue);
   /* ⚠️ `accent` era o roxo #a78bfa. O sistema é de destaque ÚNICO, por
      decisão. O nome sobrevive apontando para o lima só enquanto os 6
      arquivos que o usam não forem revisados; some junto com eles. */

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ClientsMarquee } from "@/components/layout/ClientsMarquee";
 import { Container } from "@/components/ui/Container";
@@ -16,25 +17,29 @@ export function Footer() {
    *
    * 💡 O EFEITO DE CHEGADA (referência: afternow.co). O rodapé é `sticky bottom-0` e fica
    *    numa camada ABAIXO do `<main>`, que é uma folha com fundo e quinas arredondadas. No
-   *    fim da página a folha sobe e descobre o rodapé parado, como uma cortina, e a marca
-   *    gigante da Caáju é a última coisa que aparece.
+   *    fim da página a folha sobe e descobre o rodapé parado, como uma cortina. Entre os
+   *    dois passam as faixas de lima (ver `ArrivalBands`).
    *
    * ⚠️ Funciona mesmo com rodapé mais alto que a tela (celular): o sticky só empurra o
    *    rodapé para cima enquanto ele não chegou na posição natural, e no fim da rolagem
    *    ele está inteiro à vista. Nenhum JS, nenhuma medição de altura.
-   *
-   * 🔴 O `overflow-hidden` não é enfeite: sem ele a perna do "j" da marca vaza do rodapé,
-   *    entra na altura rolável do documento e sobra uma faixa clara embaixo de tudo.
    */
   return (
-    <footer className="sticky bottom-0 z-0 -mt-(--radius-card) overflow-hidden bg-inverted pt-(--radius-card) text-on-inverted">
+    <footer className="sticky bottom-0 z-0 -mt-(--radius-card) bg-inverted pt-(--radius-card) text-on-inverted">
       <ClientsMarquee />
       {/* Divisória como fundo, não borda: ver pendência 33. */}
       <div aria-hidden="true" className="h-px bg-on-inverted/15" />
       <Container>
         <div className="grid gap-12 py-16 md:grid-cols-[2fr_1fr_1fr]">
           <div className="max-w-sm">
-            <p className="font-display text-lg font-semibold">{site.name}</p>
+            {/* A logo no lugar do nome, na mesma altura que o nome tinha (text-lg). */}
+            <Image
+              src="/brand/caaju-logo-branco.webp"
+              alt={site.legalEntity}
+              width={234}
+              height={96}
+              className="h-7 w-auto"
+            />
             <p className="mt-3 text-sm text-on-inverted-muted text-pretty">{site.role}</p>
             <p className="mt-4 text-sm text-on-inverted-muted">
               {site.location.city}, {site.location.country} ({site.location.timezone})
@@ -69,15 +74,6 @@ export function Footer() {
           <p>Invoicing in USD · MSA + SOW · NDA on request</p>
         </div>
 
-        {/* A marca gigante que fecha a página.
-            ⚠️ Texto, não a imagem da logo: o único arquivo da marca no repo é um webp de
-               234px, que borra a esta escala. Troca pelo SVG da logo quando ele existir. */}
-        <p
-          aria-hidden="true"
-          className="select-none pb-4 text-center font-display text-[min(24vw,16rem)] font-semibold leading-none tracking-tighter text-on-inverted"
-        >
-          Caáju
-        </p>
       </Container>
     </footer>
   );

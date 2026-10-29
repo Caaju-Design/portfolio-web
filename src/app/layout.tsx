@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Sora } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Intro } from "@/components/layout/Intro";
+import { ArrivalBands } from "@/components/layout/ArrivalBands";
 import { Footer } from "@/components/layout/Footer";
 import { site } from "@/lib/site";
 /**
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           {children}
         </main>
+        <ArrivalBands />
         <Footer />
         <script
           type="application/ld+json"
