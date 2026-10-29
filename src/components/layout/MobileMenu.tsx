@@ -33,13 +33,7 @@ function estaAtivo(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function MobileMenu({
-  items,
-  extras,
-}: {
-  readonly items: readonly Item[];
-  readonly extras: readonly Item[];
-}) {
+export function MobileMenu({ items }: { readonly items: readonly Item[] }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const id = useId();
@@ -88,7 +82,7 @@ export function MobileMenu({
         aria-controls={id}
         aria-label={aberto ? "Close menu" : "Open menu"}
         onClick={() => setAberto((a) => !a)}
-        className="ml-auto flex size-9 items-center justify-center rounded-button text-on-inverted transition-colors hover:bg-on-inverted/10 md:hidden"
+        className="ml-1 flex size-9 shrink-0 items-center justify-center rounded-button bg-on-inverted text-inverted transition-opacity hover:opacity-90 md:hidden"
       >
         {/* Os quatro pontos giram 45° ao abrir: o "::" vira um losango, e o rótulo diz o resto. */}
         <span
@@ -138,26 +132,12 @@ export function MobileMenu({
           </ul>
         </nav>
 
-        {/* Divisória como fundo, não borda: o `* { border-color }` do globals.css não tem
-            camada e vence todo utilitário de cor de borda (pendência 33). */}
-        <div aria-hidden="true" className="mt-8 h-px bg-on-inverted/15" />
-        <div className="pt-6">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {extras.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-sm text-on-inverted-muted hover:text-on-inverted">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link
-            href="/call"
-            className="mt-6 flex h-12 w-full items-center justify-center rounded-button bg-primary text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
-          >
-            Book a call
-          </Link>
-        </div>
+        <Link
+          href="/call"
+          className="mt-8 flex h-12 w-full items-center justify-center rounded-button bg-primary text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
+        >
+          Book a call
+        </Link>
       </div>
     </>
   );
