@@ -1,0 +1,141 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { CaseCard } from "@/components/case/CaseCard";
+import { DisciplineCards } from "@/components/sections/DisciplineCards";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Section, SectionHeader } from "@/components/ui/Section";
+import { disciplines, getDiscipline } from "@/content/disciplines";
+import { tiers } from "@/content/services";
+import { type CaseSummary, listCases } from "@/lib/cases";
+
+/**
+ * Uma página por disciplina: o que entra, o que fica de resultado, como contratar, os
+ * cases que provam e, no fim, as outras disciplinas. Referência: as páginas de serviço da
+ * afternow.co, cada uma com detalhes próprios e links para as demais.
+ *
+ * Mesma ISR do /work (ver o comentário lá): os cases ligados vêm do Firestore.
+ */
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return disciplines.map((d) => ({ slug: d.slug }));
+}
+
+type Props = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const d = getDiscipline(slug);
+  if (!d) return {};
+  return {
+    title: d.name,
+    description: d.summary,
+    alternates: { canonical: `/services/${d.slug}` },
+  };
+}
+
+/**
+ * ⚠️ Diferente do /work, banco fora do ar NÃO derruba esta página: os cases aqui são
+ *    prova complementar, não o conteúdo. Sem eles a seção some e o resto fica de pé.
+ */
+async function casesDaDisciplina(slug: string): Promise<CaseSummary[]> {
+  try {
+    return (await listCases()).filter((c) => c.disciplines?.includes(slug));
+  } catch {
+    return [];
+  }
+}
+
+export default async function DisciplinePage({ params }: Props) {
+  const { slug } = await params;
+  const d = getDiscipline(slug);
+  if (!d) notFound();
+
+  const cases = await casesDaDisciplina(d.slug);
+  const portas = tiers.filter((t) => d.tiers.includes(t.slug));
+  const outras = disciplines.filter((o) => o.slug !== d.slug);
+
+  return (
+    <>
+      <Section spacing="loose">
+        <SectionHeader as="h1" eyebrow="Services" title={d.name} description={d.lead} />
+        <div className="mt-10 flex flex-wrap gap-4">
+          <Button href="/call" size="lg">
+            Book a call
+          </Button>
+          <Button href="/services" size="lg" variant="secondary">
+            All services
+          </Button>
+        </div>
+      </Section>
+
+      <Section spacing="tight" className="border-y border-border bg-surface">
+        <div className="grid gap-12 md:grid-cols-2">
+          <div>
+            <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-primary-text">
+              What&apos;s included
+            </h2>
+            <ul className="mt-6 divide-y divide-border border-y border-border">
+              {d.includes.map((line) => (
+                <li key={line} className="py-4 text-lead">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-primary-text">
+              What you walk away with
+            </h2>
+            <ul className="mt-6 space-y-4">
+              {d.outcomes.map((line) => (
+                <li key={line} className="flex gap-3 text-lead text-muted text-pretty">
+                  <span aria-hidden className="mt-3 size-1.5 shrink-0 rounded-full bg-primary" />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Section>
+
+      {cases.length > 0 && (
+        <Section>
+          <SectionHeader eyebrow="Work" title="Where I've done this" />
+          <div className="mt-12 grid gap-x-6 gap-y-14 md:grid-cols-2">
+            {cases.map((item) => (
+              <CaseCard key={item.slug} item={item} />
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section spacing="tight">
+        <SectionHeader
+          eyebrow="Engagements"
+          title="Ways to start"
+          description="Scope and investment are agreed on the call, once I understand what you actually need."
+        />
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {portas.map((t) => (
+            <Card key={t.slug} className="flex flex-col">
+              <h3 className="text-h3">{t.name}</h3>
+              <p className="mt-1 text-sm text-primary-text">{t.cadence}</p>
+              <p className="mt-5 flex-1 text-sm leading-relaxed text-muted text-pretty">
+                {t.summary}
+              </p>
+              <p className="mt-6 text-sm text-text">{t.bestFor}</p>
+            </Card>
+          ))}
+        </div>
+      </Section>
+
+      <Section>
+        <SectionHeader eyebrow="Other services" title="Explore what else I lead" />
+        <DisciplineCards items={outras} className="mt-12" />
+      </Section>
+    </>
+  );
+}

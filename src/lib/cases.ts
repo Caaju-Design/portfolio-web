@@ -21,6 +21,8 @@ export type CaseSummary = {
   cover?: { src: string; alt: string };
   /** O que foi feito, em pílulas no hover do card. Sem ele, o card usa o `role`. */
   delivered?: string[];
+  /** Slugs de `content/disciplines.ts` que este case prova. Liga o case às páginas de serviço. */
+  disciplines?: string[];
 };
 
 /** Só cases publicados. Rascunho nunca aparece em índice nem em sitemap. */

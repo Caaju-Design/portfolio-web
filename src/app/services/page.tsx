@@ -3,13 +3,15 @@ import type { Metadata } from "next";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { DisciplineCards } from "@/components/sections/DisciplineCards";
 import { Section, SectionHeader } from "@/components/ui/Section";
+import { disciplines } from "@/content/disciplines";
 import { tiers } from "@/content/services";
 
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Ways to bring in a fractional product design lead — ongoing engagements and fixed-scope Discovery Sprints and Design System Audits.",
+    "Discovery, product design, design systems, websites and development — led by me, built with Caáju. Ongoing engagements and fixed-scope sprints.",
   alternates: { canonical: "/services" },
 };
 
@@ -54,15 +56,21 @@ export default function ServicesPage() {
     <>
       <Section spacing="loose">
         <SectionHeader
-        as="h1"
+          as="h1"
+          eyebrow="Services"
+          title="Strategy, design and the build, led by one person"
+          description="I lead the work end to end. Caáju, the studio behind me, builds what I design, so nothing gets lost between the idea and production."
+        />
+        <DisciplineCards items={disciplines} className="mt-14" />
+      </Section>
+
+      <Section spacing="tight">
+        <SectionHeader
           eyebrow="Engagements"
           title="Three ways to bring me in"
           description="Three ongoing engagements and two fixed-scope entry points. Scope and investment are agreed on the call, once I understand what you actually need."
         />
-      </Section>
-
-      <Section spacing="tight">
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="mt-12 grid gap-6 lg:grid-cols-3">
           {retainers.map((tier) => (
             <Card
               key={tier.slug}

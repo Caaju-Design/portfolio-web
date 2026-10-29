@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { disciplines } from "@/content/disciplines";
 import { site } from "@/lib/site";
 
 /**
@@ -9,6 +10,7 @@ const routes = [
   { path: "", priority: 1.0 },
   { path: "/work", priority: 0.9 },
   { path: "/services", priority: 0.9 },
+  ...disciplines.map((d) => ({ path: `/services/${d.slug}`, priority: 0.8 })),
   { path: "/how-we-work", priority: 0.8 },
   { path: "/about", priority: 0.7 },
   { path: "/writing", priority: 0.7 },

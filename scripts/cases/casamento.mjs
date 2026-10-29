@@ -39,6 +39,8 @@ export const casamento = {
     alt: "The invitation's hero, a watercolour painting with the G&E monogram, on a laptop and a phone",
   },
   delivered: ["Art direction", "UX", "Website", "Engineering"],
+  // As páginas de serviço que este case prova (slugs de content/disciplines.ts).
+  disciplines: ["websites", "development"],
 
   deepAccess: "open",
   ndaLevel: "none",
