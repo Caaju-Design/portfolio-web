@@ -40,7 +40,8 @@ export const casamento = {
   },
   delivered: ["Art direction", "UX", "Website", "Engineering"],
   // As páginas de serviço que este case prova (slugs de content/disciplines.ts).
-  disciplines: ["websites", "development"],
+  // Direção de arte, monograma e paleta: o que deste case prova uma das disciplinas é Brand.
+  disciplines: ["brand"],
 
   deepAccess: "open",
   ndaLevel: "none",

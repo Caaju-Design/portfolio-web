@@ -22,7 +22,8 @@ export function DisciplineCards({
     <ul
       className={cn(
         "grid gap-3 sm:grid-cols-2",
-        items.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+        // Seis viram duas fileiras de três; cinco (o "Other services") cabem numa linha só.
+        items.length === 6 ? "lg:grid-cols-3" : items.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
         className,
       )}
     >
@@ -30,7 +31,7 @@ export function DisciplineCards({
         <li key={d.slug}>
           <Link
             href={`/services/${d.slug}`}
-            className="group flex h-full min-h-72 flex-col justify-between rounded-(--radius-card) bg-surface p-6 shadow-(--sombra-cartao) transition-colors duration-[var(--duracao-transicao)] ease-[var(--curva-suave)] hover:bg-inverted hover:text-on-inverted lg:min-h-96"
+            className="group flex h-full min-h-72 flex-col justify-between rounded-(--radius-card) bg-surface p-6 shadow-(--sombra-cartao) transition-colors duration-[var(--duracao-transicao)] ease-[var(--curva-suave)] hover:bg-inverted hover:text-on-inverted lg:min-h-80"
           >
             <span className="flex items-start justify-between gap-3">
               <span className="font-display text-xl font-medium">{d.name}</span>
