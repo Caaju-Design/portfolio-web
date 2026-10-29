@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
+import { FinalCta } from "@/components/sections/FinalCta";
 import { Button } from "@/components/ui/Button";
 import { Section, SectionHeader } from "@/components/ui/Section";
+import { clients } from "@/content/clients";
+import { testimonials } from "@/content/testimonials";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -63,6 +66,31 @@ const timeline = [
   },
 ];
 
+/**
+ * "Journey and impact", no molde do About da afternow.co.
+ * 🔴 Só número que o próprio site prova: os anos estão no título desta página, as
+ *    recomendações e os clientes são contados das listas que alimentam /testimonials e o
+ *    rodapé, e as indústrias são as da linha do tempo acima. Número sem fonte não entra.
+ */
+const impact = [
+  { value: "9", label: "Years in product design" },
+  { value: String(testimonials.length), label: "Recommendations from people I've worked with" },
+  { value: String(clients.length), label: "Enterprise companies I've designed for" },
+  { value: "5", label: "Industries: fintech, e-commerce, healthcare, legal tech and retail" },
+];
+
+/** Eu na frente, a Caáju atrás: a voz do site (decisão da Manu, 29/10). */
+const studio = [
+  {
+    title: "Me",
+    body: "I'm the person in your meetings. I lead the research, make the design calls, set the bar for the team and answer for the result. No account manager between us.",
+  },
+  {
+    title: "Caáju",
+    body: "The studio behind my work. When the job needs more hands — brand, engineering, a design system built in code — Caáju builds it with me, under my direction, as one team.",
+  },
+];
+
 const education = [
   ["MBA", "Data Science & Artificial Intelligence"],
   ["Undergraduate", "Data Science — FIAP"],
@@ -88,7 +116,29 @@ export default function AboutPage() {
         </div>
       </Section>
 
-      <Section spacing="tight" className="border-y border-border bg-surface">
+      <Section spacing="tight" className="bg-inverted text-on-inverted">
+        <h2 className="font-mono text-xs uppercase tracking-[0.18em] text-on-inverted-muted">
+          My journey and impact
+        </h2>
+        <dl className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+          {impact.map((item) => (
+            <div key={item.label}>
+              <dt className="sr-only">{item.label}</dt>
+              <dd>
+                <span className="block font-display text-6xl font-semibold leading-none tracking-tight md:text-7xl">
+                  {item.value}
+                </span>
+                <span className="mt-4 flex gap-3 text-sm text-on-inverted-muted text-pretty">
+                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                  {item.label}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <Section spacing="tight" className="border-b border-border bg-surface">
         <ol className="space-y-12">
           {timeline.map((item) => (
             <li key={item.period} className="grid gap-4 md:grid-cols-[10rem_1fr] md:gap-12">
@@ -102,6 +152,43 @@ export default function AboutPage() {
             </li>
           ))}
         </ol>
+      </Section>
+
+      <Section>
+        <SectionHeader
+          eyebrow="Clients"
+          title="Companies I've designed for, big and complex"
+          description="Retail at national scale, banking, payments and risk platforms. The kind of product where a design decision has to survive legal, engineering and a few million users."
+        />
+        <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {clients.map((c) => (
+            <li
+              key={c}
+              className="flex min-h-36 items-end rounded-(--radius-card) bg-inverted p-6 font-display text-2xl font-medium text-on-inverted"
+            >
+              {c}
+            </li>
+          ))}
+        </ul>
+        <Button href="/testimonials" variant="secondary" className="mt-8">
+          Read what they said
+        </Button>
+      </Section>
+
+      <Section spacing="tight">
+        <SectionHeader
+          eyebrow="Who you work with"
+          title="One lead, and a studio behind me"
+          description="Most companies juggle a strategist, an agency and a freelancer, and the pieces never quite fit. With me it's one point of accountability from the first interview to the build."
+        />
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          {studio.map((item) => (
+            <div key={item.title} className="rounded-(--radius-card) bg-surface p-8 shadow-(--sombra-cartao)">
+              <h3 className="text-h3">{item.title}</h3>
+              <p className="mt-3 leading-relaxed text-muted text-pretty">{item.body}</p>
+            </div>
+          ))}
+        </div>
       </Section>
 
       <Section>
@@ -155,6 +242,8 @@ export default function AboutPage() {
           </div>
         </div>
       </Section>
+
+      <FinalCta />
     </>
   );
 }
