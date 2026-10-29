@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HeaderAutoHide } from "@/components/layout/HeaderAutoHide";
+import { MobileMenu } from "@/components/layout/MobileMenu";
 import { NavPill } from "@/components/layout/NavPill";
-import { headerNav } from "@/lib/site";
+import { footerNav, headerNav } from "@/lib/site";
 
 /**
  * Header como UMA pílula preta flutuando no centro: logo, menu e o "Book a call"
@@ -15,6 +16,8 @@ import { headerNav } from "@/lib/site";
  * 🔴 O foco global é contorno `inverted` — quase preto, invisível sobre esta
  *    pílula. Quem troca para o lima é a regra `.bg-inverted :focus-visible`
  *    do globals.css, não utilitário aqui (ver o porquê lá).
+ *
+ * 💡 Abaixo do `md` o NavPill some e entra o `MobileMenu` (o botão "::").
  *
  * 💡 Some ao rolar para baixo e volta ao rolar para cima — ver `HeaderAutoHide`.
  *    O Header continua componente de servidor; só o invólucro é de cliente.
@@ -39,6 +42,7 @@ export function Header() {
         </Link>
 
         <NavPill items={headerNav} />
+        <MobileMenu items={headerNav} extras={footerNav} />
 
         <Link
           href="/call"
