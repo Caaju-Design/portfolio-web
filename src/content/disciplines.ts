@@ -24,16 +24,16 @@ export type Discipline = {
 
 export const disciplines: Discipline[] = [
   {
-    slug: "research",
-    name: "Research",
+    slug: "discovery",
+    name: "Discovery & Strategy",
     summary:
-      "Evidence before anything gets built. Interviews, usability tests and audits that turn a roadmap of opinions into one grounded in what users actually do. It's usually where working together starts.",
-    lead: "Most expensive product mistakes are decided before a single screen exists. Research is where I make sure the thing you're about to fund is the thing your users actually need.",
+      "Clarity before anything gets built. Research, interviews and opportunity mapping that turn a roadmap of opinions into one grounded in evidence. It's usually where working together starts.",
+    lead: "Most expensive product mistakes are decided before a single screen exists. Discovery is where I make sure the thing you're about to fund is the thing your users actually need.",
     includes: [
       "Stakeholder and user interviews",
-      "Usability testing of the current product",
-      "UX audit and heuristic review",
+      "Usability research on the current product",
       "Opportunity mapping and prioritisation",
+      "A roadmap with the reasoning written down",
       "Findings presented to your leadership",
     ],
     outcomes: [
@@ -44,24 +44,24 @@ export const disciplines: Discipline[] = [
     tiers: ["discovery-sprint", "fractional-lead"],
   },
   {
-    slug: "design-system-audit",
-    name: "Design System Audit",
+    slug: "design-audit",
+    name: "Design Audit",
     summary:
-      "A diagnosis of what your system actually is. Every component, token and inconsistency on the table, with a migration plan sequenced by effort and impact.",
-    lead: "Most teams have a design system on paper and five slightly different buttons in production. The audit measures the gap and gives you a plan to close it, in two weeks.",
+      "A diagnosis of where your product and your design system really stand. Every flow, component and inconsistency on the table, with a plan sequenced by effort and impact.",
+    lead: "Most products carry years of small decisions nobody revisited, and a design system that exists on paper next to five slightly different buttons in production. The audit measures the gap and gives you a plan to close it.",
     includes: [
+      "UX audit and heuristic review of key flows",
       "Inventory of components across design and code",
+      "Token architecture and adoption review",
       "Map of inconsistencies and duplicated work",
-      "Token architecture review",
-      "Adoption and governance assessment",
-      "Migration plan, sequenced by effort and impact",
+      "Plan sequenced by effort and impact",
     ],
     outcomes: [
       "An honest picture of what you have",
       "A prioritised plan your engineers agree with",
-      "The business case for investing in the system",
+      "The business case for fixing it",
     ],
-    tiers: ["design-system-audit"],
+    tiers: ["design-system-audit", "discovery-sprint"],
   },
   {
     slug: "design-systems",
@@ -84,44 +84,24 @@ export const disciplines: Discipline[] = [
     tiers: ["fractional-lead", "design-partner"],
   },
   {
-    slug: "prototyping",
-    name: "Prototyping",
+    slug: "product-design",
+    name: "Product Design",
     summary:
-      "Ideas you can click before they cost a sprint. Interactive prototypes, from quick flows to coded high-fidelity, validated with real users before engineering commits.",
-    lead: "A prototype is the cheapest place to be wrong. I build them at the fidelity the question needs, from a clickable flow to a coded prototype on real data, and put them in front of users.",
+      "Interfaces for complex, data-heavy and regulated products. Flows, prototypes validated with users and handoffs engineers can build from, with a lead who stays embedded as the product grows.",
+    lead: "I design products for domains where a wrong click costs money: risk, compliance, retail operations, finance. The work is making the complicated feel obvious, proving it in a prototype, and handing it off so it ships the way it was designed.",
     includes: [
       "Interaction flows and information architecture",
-      "Clickable prototypes in Figma",
-      "Coded prototypes when motion or data matter",
-      "Usability sessions on the prototype",
-      "A recommendation on what to build, change or drop",
+      "Prototypes, from clickable flows to coded high-fidelity",
+      "Usability testing before engineering commits",
+      "Handoff with specs for every state and edge case",
+      "Design QA on the build before release",
     ],
     outcomes: [
       "Features that ship once instead of three times",
-      "Stakeholders aligned on something they can touch",
-      "Risk found in a week, not after launch",
-    ],
-    tiers: ["fractional-lead", "design-partner"],
-  },
-  {
-    slug: "handoffs",
-    name: "Handoffs",
-    summary:
-      "Design that arrives in engineering ready to build. Specs, states, tokens and edge cases documented, so nothing gets lost between the file and production.",
-    lead: "Half the value of a design is lost in translation to code. I hand off work the way engineers want to receive it, and I stay around until it ships looking like it was designed.",
-    includes: [
-      "Specs for every state, breakpoint and edge case",
-      "Components and tokens mapped to the codebase",
-      "Annotated flows and acceptance criteria",
-      "Design QA on the build before release",
-      "Walkthroughs with the engineering team",
-    ],
-    outcomes: [
-      "Fewer back-and-forth questions during the sprint",
       "What ships matches what was approved",
-      "Engineers who trust the design files",
+      "A product that sells itself in the demo",
     ],
-    tiers: ["design-partner", "advisory"],
+    tiers: ["fractional-lead", "design-partner", "advisory"],
   },
   {
     slug: "brand",

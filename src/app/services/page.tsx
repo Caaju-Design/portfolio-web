@@ -11,7 +11,7 @@ import { tiers } from "@/content/services";
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Research, design system audits, design systems, prototyping, handoffs and brand — led by me, built with Caáju. Ongoing engagements and fixed-scope sprints.",
+    "Discovery and strategy, design audits, design systems, product design and brand — led by me, built with Caáju. Ongoing engagements and fixed-scope sprints.",
   alternates: { canonical: "/services" },
 };
 
