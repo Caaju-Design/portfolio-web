@@ -225,8 +225,8 @@ h1, h2, h3, h4 {
 /* ============================================================
    INTRO — a abertura do site (components/layout/Intro.tsx)
    ============================================================
-   Linha do tempo, ~1,6s: letras sobem (120–600ms) → traço lima
-   cresce (500–900ms) → cortina sai para cima (1000–1600ms).
+   Linha do tempo, ~2,1s: letras sobem com o rastro lima (150–1410ms)
+   → traço lima cresce (1150–1550ms) → cortina sai para cima (1500–2100ms).
    ⚠️ Fora de @layer como as regras de base acima: `display: none`
       do `data-intro="visto"` precisa vencer qualquer utilitário. */
 .intro {
@@ -237,7 +237,7 @@ h1, h2, h3, h4 {
   place-items: center;
   background-color: var(--color-inverted);
   pointer-events: none;
-  animation: intro-sai 600ms var(--ease-out-expo) 1000ms both;
+  animation: intro-sai 600ms var(--ease-out-expo) 1500ms both;
 }
 
 html[data-intro="visto"] .intro {
@@ -252,7 +252,7 @@ html[data-intro="visto"] .intro {
 
 .intro-letra {
   display: inline-block;
-  animation: intro-sobe 500ms var(--ease-out-expo) both;
+  animation: intro-sobe 700ms var(--ease-out-expo) both;
 }
 
 /* No SVG o 105% vale da caixa inteira da logo (view-box), não da letra: assim até o "a",
@@ -263,7 +263,7 @@ html[data-intro="visto"] .intro {
 
 .intro-traco {
   transform-origin: left;
-  animation: intro-cresce 400ms var(--ease-out-expo) 500ms both;
+  animation: intro-cresce 400ms var(--ease-out-expo) 1150ms both;
 }
 
 @keyframes intro-sobe {

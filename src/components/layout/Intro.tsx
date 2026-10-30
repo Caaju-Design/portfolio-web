@@ -1,5 +1,6 @@
 /**
- * A abertura do site: cortina preta, a logo "Caáju" subindo letra por letra, um traço lima,
+ * A abertura do site: cortina preta, a logo "Caáju" subindo letra por letra com um rastro
+ * de lima que recolhe por trás de cada letra, um traço lima,
  * e a cortina sai para cima revelando a página. Referência: a abertura da afternow.co.
  *
  * 💡 A logo é SVG inline com um path por letra (caajuLogo.ts), não texto na Sora: assim é
@@ -21,10 +22,21 @@ export function Intro() {
   return (
     <div aria-hidden="true" className="intro">
       <div className="flex flex-col items-center">
-        <svg viewBox={caajuLogoViewBox} className="intro-logo w-[min(70vw,36rem)] fill-on-inverted">
-          {caajuLogoLetras.map((d, i) => (
-            <path key={i} d={d} className="intro-letra" style={{ animationDelay: `${120 + i * 60}ms` }} />
-          ))}
+        {/* Cada letra tem três cópias empilhadas: lima-claro atrás, lima no meio e branca na
+            frente. As três sobem com o mesmo movimento, mas as coloridas saem depois, então
+            arrastam um rastro de cor sob a letra até recolherem por trás dela. É a mesma
+            ideia das faixas do rodapé (ArrivalBands), letra a letra. */}
+        <svg viewBox={caajuLogoViewBox} className="intro-logo w-[min(70vw,36rem)]">
+          {caajuLogoLetras.map((d, i) => {
+            const atraso = 150 + i * 80;
+            return (
+              <g key={i}>
+                <path d={d} className="intro-letra fill-primary-tenue" style={{ animationDelay: `${atraso + 240}ms` }} />
+                <path d={d} className="intro-letra fill-primary" style={{ animationDelay: `${atraso + 120}ms` }} />
+                <path d={d} className="intro-letra fill-on-inverted" style={{ animationDelay: `${atraso}ms` }} />
+              </g>
+            );
+          })}
         </svg>
         <span className="intro-traco mt-6 h-1 w-24 rounded-button bg-primary" />
       </div>
