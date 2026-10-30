@@ -31,8 +31,8 @@ export function Intro() {
             const atraso = 150 + i * 80;
             return (
               <g key={i}>
-                <path d={d} className="intro-letra fill-primary-tenue" style={{ animationDelay: `${atraso + 240}ms` }} />
-                <path d={d} className="intro-letra fill-primary" style={{ animationDelay: `${atraso + 120}ms` }} />
+                <path d={d} className="intro-letra fill-primary-tenue" style={{ animationDelay: `${atraso + 90}ms` }} />
+                <path d={d} className="intro-letra fill-primary" style={{ animationDelay: `${atraso + 45}ms` }} />
                 <path d={d} className="intro-letra fill-on-inverted" style={{ animationDelay: `${atraso}ms` }} />
               </g>
             );

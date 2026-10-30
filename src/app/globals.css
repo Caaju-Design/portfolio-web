@@ -225,7 +225,7 @@ h1, h2, h3, h4 {
 /* ============================================================
    INTRO — a abertura do site (components/layout/Intro.tsx)
    ============================================================
-   Linha do tempo, ~2,1s: letras sobem com o rastro lima (150–1410ms)
+   Linha do tempo, ~2,1s: letras sobem com o rastro lima (150–1260ms)
    → traço lima cresce (1150–1550ms) → cortina sai para cima (1500–2100ms).
    ⚠️ Fora de @layer como as regras de base acima: `display: none`
       do `data-intro="visto"` precisa vencer qualquer utilitário. */
