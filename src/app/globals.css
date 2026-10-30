@@ -223,10 +223,12 @@ h1, h2, h3, h4 {
 }
 
 /* ============================================================
-   INTRO — a abertura do site (components/layout/Intro.tsx)
+   INTRO — a abertura e loading do site (components/layout/Intro.tsx)
    ============================================================
-   Linha do tempo, ~2,1s: letras sobem com o rastro lima (150–1260ms)
-   → traço lima cresce (1150–1550ms) → cortina sai para cima (1500–2100ms).
+   Enquanto carrega: a barra enche com `--intro-p` (0–100, escrito pelo
+   script do Intro no <html>) e a logo pequena entra em loop. Pronto, o
+   script marca `data-intro="saindo"`: as letras sobem do U para o C
+   (0–970ms) e a cortina sobe atrás delas (800–1400ms).
    ⚠️ Fora de @layer como as regras de base acima: `display: none`
       do `data-intro="visto"` precisa vencer qualquer utilitário. */
 .intro {
@@ -237,7 +239,14 @@ h1, h2, h3, h4 {
   place-items: center;
   background-color: var(--color-inverted);
   pointer-events: none;
-  animation: intro-sai 600ms var(--ease-out-expo) 1500ms both;
+  /* Rede de segurança: se o script não rodar, a cortina sai sozinha. */
+  animation: intro-sai 600ms var(--ease-out-expo) 8s both;
+}
+
+html[data-intro="saindo"] .intro {
+  /* Outro nome de keyframes de propósito: assim a animação começa do zero
+     agora, em vez de herdar o relógio da rede de segurança. */
+  animation: intro-sai-pronto 600ms var(--ease-out-expo) 800ms both;
 }
 
 html[data-intro="visto"] .intro {
@@ -250,33 +259,53 @@ html[data-intro="visto"] .intro {
   }
 }
 
-.intro-letra {
-  display: inline-block;
-  animation: intro-sobe 700ms var(--ease-out-expo) both;
+.intro-pct::after {
+  counter-reset: intro-p var(--intro-p, 0);
+  content: counter(intro-p) "%";
 }
 
-/* No SVG o 105% vale da caixa inteira da logo (view-box), não da letra: assim até o "a",
-   que é baixinho, começa todo abaixo da borda e o `overflow` do <svg> esconde. */
-.intro-logo .intro-letra {
-  transform-box: view-box;
-}
-
-.intro-traco {
+.intro-barra {
   transform-origin: left;
-  animation: intro-cresce 400ms var(--ease-out-expo) 1150ms both;
+  scale: calc(var(--intro-p, 0) / 100) 1;
 }
 
-@keyframes intro-sobe {
-  from { transform: translateY(105%); }
-  to { transform: translateY(0); }
+/* Loop de 1800ms (VOLTA no Intro.tsx): entra até 33%, fica parada, sai
+   para cima a partir de 80%. No SVG o 105% vale da caixa inteira da logo
+   (view-box), não da letra, e o `overflow` do <svg> esconde o que passa. */
+.intro-letra {
+  transform-box: view-box;
+  animation: intro-volta 1800ms var(--ease-out-expo) var(--entra, 0ms) infinite both;
 }
 
-@keyframes intro-cresce {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+html[data-intro="saindo"] .intro-letra {
+  animation: intro-letra-sai 600ms cubic-bezier(0.7, 0, 0.3, 1) var(--sai, 0ms) both;
+}
+
+html[data-intro="saindo"] .intro-pct,
+html[data-intro="saindo"] .intro-trilho {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+@keyframes intro-volta {
+  0% { transform: translateY(105%); }
+  33%, 80% { transform: translateY(0); }
+  100% { transform: translateY(-105%); }
+}
+
+@keyframes intro-letra-sai {
+  from { transform: translateY(0); }
+  to { transform: translateY(-105%); }
 }
 
 @keyframes intro-sai {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+
+@keyframes intro-sai-pronto {
   to {
     transform: translateY(-100%);
     visibility: hidden;
