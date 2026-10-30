@@ -255,6 +255,12 @@ html[data-intro="visto"] .intro {
   animation: intro-sobe 500ms var(--ease-out-expo) both;
 }
 
+/* No SVG o 105% vale da caixa inteira da logo (view-box), não da letra: assim até o "a",
+   que é baixinho, começa todo abaixo da borda e o `overflow` do <svg> esconde. */
+.intro-logo .intro-letra {
+  transform-box: view-box;
+}
+
 .intro-traco {
   transform-origin: left;
   animation: intro-cresce 400ms var(--ease-out-expo) 500ms both;
