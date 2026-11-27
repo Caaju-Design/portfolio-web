@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Intro } from "@/components/layout/Intro";
 import { ArrivalBands } from "@/components/layout/ArrivalBands";
 import { Footer } from "@/components/layout/Footer";
+import { Contador } from "@/components/layout/Contador";
 import { site } from "@/lib/site";
 /**
  * 🔴 A ORDEM DOS DOIS IMPORTS IMPORTA, e o sintoma de invertê-los é mudo.
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </main>
         <ArrivalBands />
         <Footer />
+        <Contador />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

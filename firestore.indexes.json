@@ -85,6 +85,44 @@
       "fieldPath": "expiresAt",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "trafego",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "trafegoSal",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "visitantes",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vistos",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "trafegoSal",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "visitantes",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "vistos",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

@@ -21,6 +21,11 @@ export type Block =
   | { type: "callout"; title?: string; text: string }
   | { type: "quote"; text: string; author?: string }
   | { type: "image"; alt: string; caption?: string; src?: string }
+  /**
+   * Grade de imagens, o "estilo Behance" que o editor de cases do Sales (OS, ADR-0087) monta.
+   * `columns` é união fechada: grade de 1 coluna é o `image`, e mais de 3 vira miniatura.
+   */
+  | { type: "gallery"; images: { src: string; alt: string }[]; columns?: 2 | 3; caption?: string }
   | { type: "timeline"; title?: string; items: { when: string; what: string }[] };
 
 function Inline({ text }: { text: string }) {
@@ -129,6 +134,32 @@ function BlockView({ block }: { block: Block }) {
           )}
         </figure>
       );
+
+    case "gallery": {
+      const imagens = (block.images ?? []).filter((img) => typeof img?.src === "string" && img.src);
+      if (imagens.length === 0) return null;
+      return (
+        <figure>
+          <div className={cn("grid gap-3", block.columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+            {imagens.map((img, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={i}
+                src={img.src}
+                alt={img.alt ?? ""}
+                loading="lazy"
+                className="aspect-4/3 w-full rounded-(--radius-card) object-cover"
+              />
+            ))}
+          </div>
+          {block.caption && (
+            <figcaption className="mt-3 text-xs text-subtle">
+              <Inline text={block.caption} />
+            </figcaption>
+          )}
+        </figure>
+      );
+    }
 
     case "timeline":
       return (
