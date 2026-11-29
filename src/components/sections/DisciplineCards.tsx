@@ -4,9 +4,9 @@ import type { Discipline } from "@/content/disciplines";
 import { cn } from "@/lib/cn";
 
 /**
- * Os cards de disciplina, lado a lado: título em cima, parágrafo embaixo, como os serviços
+ * Os cards das frentes de serviço, lado a lado: título em cima, parágrafo embaixo, como os serviços
  * da afternow.co. Servem à visão geral de /services e ao "Other services" do fim de cada
- * página de disciplina.
+ * página de frente.
  *
  * 💡 No hover o cartão inteiro vira preto (`inverted`) e a seta entra. Muda a SUPERFÍCIE,
  *    não a posição — mesma regra do `Card`.
@@ -22,8 +22,8 @@ export function DisciplineCards({
     <ul
       className={cn(
         "grid gap-3 sm:grid-cols-2",
-        // Seis viram duas fileiras de três; cinco (o "Other services") cabem numa linha só.
-        items.length === 6 ? "lg:grid-cols-3" : items.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4",
+        // Três frentes (ou seis) em fileiras de três; cinco cabem numa linha só.
+        { 2: "", 3: "lg:grid-cols-3", 5: "lg:grid-cols-5", 6: "lg:grid-cols-3" }[items.length] ?? "lg:grid-cols-4",
         className,
       )}
     >

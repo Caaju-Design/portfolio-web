@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import type { NextConfig } from "next";
 
+import { legacyDisciplineRedirects } from "./src/content/disciplines";
+
 /**
  * O Prism Film da Originkit é licenciado e NÃO vai para o espelho público (ADR-032): o
  * `vitrine.yml` apaga `src/vendor/originkit/` do histórico antes de publicar. Aqui o alias
@@ -49,6 +51,17 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [{ protocol: "https", hostname: "storage.googleapis.com" }],
+  },
+  /**
+   * As cinco disciplinas viraram três frentes (ADR-033). Link antigo, compartilhado ou
+   * indexado, cai na frente que absorveu a disciplina em vez de dar 404.
+   */
+  async redirects() {
+    return Object.entries(legacyDisciplineRedirects).map(([de, para]) => ({
+      source: `/services/${de}`,
+      destination: `/services/${para}`,
+      permanent: true,
+    }));
   },
   async headers() {
     return [

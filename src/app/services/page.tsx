@@ -5,36 +5,36 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DisciplineCards } from "@/components/sections/DisciplineCards";
 import { Section, SectionHeader } from "@/components/ui/Section";
-import { disciplines } from "@/content/disciplines";
+import { disciplines, stages } from "@/content/disciplines";
 import { tiers } from "@/content/services";
 
 export const metadata: Metadata = {
   title: "Services",
   description:
-    "Discovery and strategy, design audits, design systems, product design and brand — led by me, built with Caáju. Ongoing engagements and fixed-scope sprints.",
+    "Strategy, design and evolution. Caáju doesn't build software: we make products simple for the people who use them, and we measure it.",
   alternates: { canonical: "/services" },
 };
 
 const faqs = [
   {
     q: "How do you price?",
-    a: "Monthly for ongoing engagements, fixed for the sprints. I'd rather quote after understanding what you actually need than anchor you to a number that fits someone else's problem. You'll have it in writing within a day of the call.",
+    a: "Fixed for sprints and projects, monthly for partnerships. We'd rather quote after understanding what you actually need than anchor you to a number that fits someone else's problem. You'll have it in writing within a day of the call.",
   },
   {
     q: "How many clients do you take at once?",
-    a: "Two, occasionally three. Fractional only works if the fraction is real — a lead spread across six companies is a lead in name only.",
+    a: "Few, on purpose. We're selective: we take on work where design is treated as an investment, so every client gets senior attention, not a slot in a queue.",
   },
   {
     q: "What if it isn't working?",
-    a: "Monthly contract, 30 days' notice, and a no-penalty exit in the first two weeks. You shouldn't need a lawyer to stop working with me.",
+    a: "Partnerships are monthly, with 30 days' notice and a no-penalty exit in the first two weeks. You shouldn't need a lawyer to stop working with us.",
   },
   {
     q: "Do you work with my timezone?",
-    a: "Rio de Janeiro, UTC−3. Six hours of real overlap with New York, five with London. Not a handover window — actual shared working hours.",
+    a: "We're in Rio de Janeiro, UTC−3. Six hours of real overlap with New York, five with London. Not a handover window — actual shared working hours.",
   },
   {
-    q: "Can you do execution as well as strategy?",
-    a: "Yes. I still open Figma. But if you only need production design, the Design Partner tier is a better fit than paying lead rates for pixels.",
+    q: "Do you build the product?",
+    a: "No, and that's on purpose. Engineering stays with your team or with technology partners we connect you with. What we own is simplicity: we design it, document it in Portinari, follow the build and measure it, in usability tests before launch and in real usage after.",
   },
 ];
 
@@ -49,29 +49,45 @@ const jsonLd = {
 };
 
 export default function ServicesPage() {
-  const retainers = tiers.filter((t) => t.kind === "retainer");
-  const projects = tiers.filter((t) => t.kind === "project");
-
   return (
     <>
       <Section spacing="loose">
         <SectionHeader
           as="h1"
           eyebrow="Services"
-          title="Strategy, design and the build, led by one person"
-          description="I lead the work end to end. Caáju, the studio behind me, builds what I design, so nothing gets lost between the idea and production."
+          title="We don't build products. We make them simple, and measure it."
+          description="Your team or your technology partners write the code. We make sure what they build is simple for the people who use it: we investigate the problem, design the answer, stay through the build and measure the result."
         />
         <DisciplineCards items={disciplines} className="mt-14" />
+      </Section>
+
+      <Section spacing="tight" className="border-y border-border bg-surface">
+        <SectionHeader
+          eyebrow="How we work"
+          title="Six steps, from the problem to the next version"
+          description="Every engagement follows the same method. Portinari, our own design platform, keeps every decision documented so people and AI agents can build from it, and so the knowledge of your product stays with you for the long run."
+        />
+        <ol className="mt-12 grid gap-px overflow-hidden rounded-(--radius-card) border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {stages.map((s, i) => (
+            <li key={s.name} className="bg-surface p-6">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-text">
+                {String(i + 1).padStart(2, "0")}
+              </p>
+              <p className="mt-3 font-display text-xl font-medium">{s.name}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted text-pretty">{s.text}</p>
+            </li>
+          ))}
+        </ol>
       </Section>
 
       <Section spacing="tight">
         <SectionHeader
           eyebrow="Engagements"
-          title="Three ways to bring me in"
-          description="Three ongoing engagements and two fixed-scope entry points. Scope and investment are agreed on the call, once I understand what you actually need."
+          title="Ways to work with us"
+          description="One way in for each front. Scope and investment are agreed on the call, once we understand what you actually need."
         />
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
-          {retainers.map((tier) => (
+          {tiers.map((tier) => (
             <Card
               key={tier.slug}
               className={
@@ -80,7 +96,7 @@ export default function ServicesPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-h3">{tier.name}</h2>
-                {tier.featured && <Badge tone="primary">Most common</Badge>}
+                {tier.featured && <Badge tone="primary">Ongoing</Badge>}
               </div>
 
               <p className="mt-6 font-display text-xl text-primary-text">{tier.cadence}</p>
@@ -112,29 +128,12 @@ export default function ServicesPage() {
         </div>
       </Section>
 
-      <Section>
+      <Section spacing="tight">
         <SectionHeader
-          eyebrow="Fixed scope"
-          title="Prefer to start small?"
-          description="A defined piece of work with a defined outcome. Most ongoing engagements start here."
+          eyebrow="What we're not"
+          title="Not a screen factory"
+          description="Not a software house. Not a slide-deck consultancy. A design company that makes your product simple, and measures it."
         />
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {projects.map((tier) => (
-            <Card key={tier.slug} interactive>
-              <h2 className="text-h3">{tier.name}</h2>
-              <p className="mt-1 text-sm text-primary-text">{tier.cadence}</p>
-              <p className="mt-5 text-sm leading-relaxed text-muted text-pretty">{tier.summary}</p>
-              <ul className="mt-6 space-y-2">
-                {tier.includes.map((line) => (
-                  <li key={line} className="flex gap-3 text-sm text-muted">
-                    <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
       </Section>
 
       <Section spacing="tight">

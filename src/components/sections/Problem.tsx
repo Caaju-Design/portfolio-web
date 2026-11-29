@@ -5,7 +5,7 @@ const symptoms = [
   "Designers are executing tickets with nobody setting direction.",
   "Every squad rebuilds the same component a slightly different way.",
   "Roadmap decisions are made on opinion because nobody ran discovery.",
-  "You've been trying to hire a Head of Design for six months.",
+  "Ideas stay on paper, or ship looking like every other product.",
 ];
 
 export function Problem() {
@@ -14,7 +14,7 @@ export function Problem() {
       <SectionHeader
         eyebrow="The situation"
         title="Growth outpaced your design function"
-        description="These are the symptoms teams describe right before they call me."
+        description="These are the symptoms teams describe right before they call us."
       />
       <ul className="mt-12 grid gap-px overflow-hidden rounded-(--radius-card) border border-border bg-border">
         {symptoms.map((s) => (

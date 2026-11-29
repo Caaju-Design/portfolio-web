@@ -26,17 +26,15 @@ export function Hero() {
               cima, e o gesto das referencias. `box-decoration-clone` mantem o
               preenchimento inteiro quando a linha quebra. */}
           <h1 className="max-w-4xl text-display text-balance">
-            Product leadership for teams that{" "}
-            <span className="bg-primary text-on-primary box-decoration-clone px-2">
-              outgrew their design
-            </span>
-            .
+            We make your product{" "}
+            <span className="bg-primary text-on-primary box-decoration-clone px-2">simple</span>.
+            And we measure it.
           </h1>
 
           <p className="mt-8 max-w-2xl text-lead text-muted text-pretty">
-            I&apos;m Emanuel Ágape — a Fractional Product Design Lead. I bring senior product
-            direction, design systems and AI-assisted workflows to SaaS teams that need a design
-            leader without the cost and timeline of a full-time hire.
+            Caáju doesn&apos;t develop software. We&apos;re the design partner between people, business
+            and technology: we make sure what your team builds is simple to use, and we prove it with
+            research and real usage data.
           </p>
 
           <div className="mt-10 flex flex-wrap gap-4">
@@ -49,7 +47,7 @@ export function Hero() {
           </div>
 
           <p className="mt-12 max-w-2xl text-sm text-subtle">
-            9 years in product · Enterprise and B2B SaaS · {site.location.city} (
+            Founded by Emanuel Ágape · 9 years in product · {site.location.city} (
             {site.location.timezone}) — {site.overlap}.
           </p>
         </div>

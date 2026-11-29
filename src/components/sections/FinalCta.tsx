@@ -16,8 +16,8 @@ export function FinalCta() {
         />
         <div className="relative">
           <h2 className="mx-auto max-w-3xl text-h1 text-balance">
-            If you&apos;re building a product and need someone who connects strategy, experience,
-            systems and execution — let&apos;s talk.
+            If you&apos;re building a product and need a partner that connects people, business
+            and technology — let&apos;s talk.
           </h2>
           <p className="mx-auto mt-6 max-w-xl text-lead text-muted">
             {site.availability}. A 45-minute call is enough to know whether it fits.
