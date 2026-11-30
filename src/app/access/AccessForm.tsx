@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { useFocoAposAcao } from "@/lib/useFocoAposAcao";
 
 const field =
   "w-full rounded-xl border border-border bg-surface-alt px-4 py-3 text-sm text-text " +
@@ -9,9 +10,12 @@ const field =
 
 export function AccessForm({ caseSlug }: { caseSlug: string }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "broken">("idle");
+  // O form some quando responde: o foco vai para o título do resultado (ver o hook).
+  const foco = useFocoAposAcao();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    foco.marcar();
     setState("sending");
 
     const data = new FormData(event.currentTarget);
@@ -58,7 +62,9 @@ export function AccessForm({ caseSlug }: { caseSlug: string }) {
   if (state === "broken") {
     return (
       <div className="rounded-(--radius-card) border border-border bg-surface p-8 text-center">
-        <h2 className="text-h3">Something went wrong on our side</h2>
+        <h2 ref={foco.alvo} tabIndex={-1} className="text-h3">
+          Something went wrong on our side
+        </h2>
         <p className="mt-3 text-sm text-muted text-pretty">
           The request could not be completed. This is not about your address — it is a
           problem here. Please try again, or write to{" "}
@@ -67,7 +73,13 @@ export function AccessForm({ caseSlug }: { caseSlug: string }) {
           </a>{" "}
           and I will send the link myself.
         </p>
-        <Button onClick={() => setState("idle")} className="mt-6">
+        <Button
+          onClick={() => {
+            foco.marcar();
+            setState("idle");
+          }}
+          className="mt-6"
+        >
           Try again
         </Button>
       </div>
@@ -77,7 +89,9 @@ export function AccessForm({ caseSlug }: { caseSlug: string }) {
   if (state === "sent") {
     return (
       <div className="rounded-(--radius-card) border border-inverted bg-surface p-8 text-center">
-        <h2 className="text-h3">Check your inbox</h2>
+        <h2 ref={foco.alvo} tabIndex={-1} className="text-h3">
+          Check your inbox
+        </h2>
         <p className="mt-3 text-sm text-muted text-pretty">
           If everything checks out, you&apos;ll receive a secure link shortly. It expires in
           15 minutes and works only for the address you entered.
@@ -92,7 +106,7 @@ export function AccessForm({ caseSlug }: { caseSlug: string }) {
         <label htmlFor="email" className="mb-2 block text-sm text-muted">
           Work email
         </label>
-        <input id="email" name="email" type="email" required autoComplete="email"
+        <input ref={foco.alvo} id="email" name="email" type="email" required autoComplete="email"
           placeholder="you@company.com" className={field} />
       </div>
 
