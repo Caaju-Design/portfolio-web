@@ -12,8 +12,44 @@ const originkit = existsSync(`${import.meta.dirname}/src/vendor/originkit/prism-
   ? "./src/vendor/originkit/prism-film.tsx"
   : "./src/components/lab/reserva-originkit/prism-film.tsx";
 
+/**
+ * CSP em duas camadas — ADR-033 (Modern Web Guidance, guia `security`).
+ *
+ * 1. ENFORÇADA, só com diretivas que não quebram nada: o site não usa <object>, <base>,
+ *    iframe de terceiros nos embutindo, nem <form action> externo (os formulários mandam
+ *    por fetch). Fecha injeção de <base>, plugin e clickjacking sem risco.
+ *
+ * 2. REPORT-ONLY, a política completa: o navegador NÃO bloqueia nada, só avisa no console
+ *    o que ficaria de fora. É o mapa para a fase 2 (nonce + 'strict-dynamic' no lugar do
+ *    'unsafe-inline' de script), que muda a renderização estática e por isso é decisão à
+ *    parte — ver o ADR-033 e a pendência 34.
+ *
+ * ⚠️ Mexeu em domínio de terceiro (Firebase, Google, imagem remota)? Atualize a lista do
+ *    Report-Only junto, senão a fase 2 nasce quebrando o que funciona hoje.
+ */
+const cspEnforcada = [
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join("; ");
+
+const cspRelatorio = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://storage.googleapis.com https://*.googleusercontent.com",
+  "font-src 'self'",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com",
+  "frame-src https://*.firebaseapp.com https://accounts.google.com",
+  "worker-src 'self' blob:",
+  cspEnforcada,
+].join("; ");
+
 /** Headers de segurança globais — ver security-architecture.md §10 */
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: cspEnforcada },
+  { key: "Content-Security-Policy-Report-Only", value: cspRelatorio },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
