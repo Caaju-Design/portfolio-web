@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { useFocoAposAcao } from "@/lib/useFocoAposAcao";
 
 type Slot = { start: string; end: string };
 type Step = "loading" | "picking" | "details" | "sending" | "done" | "error";
@@ -32,7 +33,7 @@ function NavArrow({
           // Controle desabilitado é isento da regra de contraste do WCAG.
           // Baixo contraste aqui é sinal, não descuido.
           ? "cursor-default border-border/40 text-muted/25"
-          : "border-border text-muted hover:border-inverted hover:bg-primary/10 hover:text-text active:scale-90",
+          : "border-border text-muted hover:border-inverted hover:bg-primary/10 hover:text-text motion-safe:active:scale-90",
       )}
     >
       <svg viewBox="0 0 16 16" className="size-3.5" fill="none" aria-hidden>
@@ -56,6 +57,9 @@ export function BookingWidget() {
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<{ meetLink?: string } | null>(null);
   const [duration, setDuration] = useState(45);
+  // Cada passo troca o painel inteiro: o foco acompanha (ver o hook). O carregamento
+  // inicial não marca, então não rouba o foco de ninguém.
+  const foco = useFocoAposAcao();
 
   const stripRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -130,22 +134,30 @@ export function BookingWidget() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedSlot) return;
+    foco.marcar();
     setStep("sending");
 
     const data = new FormData(event.currentTarget);
-    const res = await fetch("/api/booking/create", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        start: selectedSlot,
-        name: data.get("name"),
-        email: data.get("email"),
-        company: data.get("company"),
-        notes: data.get("notes"),
-        website: data.get("website"),
-        timeZone,
-      }),
-    }).then((r) => r.json().then((j) => ({ ok: r.ok, ...j })));
+    // 🔴 Sem o try, queda de rede deixava a promessa rejeitada sem dono e o botão
+    //    preso em "Booking…" para sempre.
+    let res: { ok: boolean; meetLink?: string; message?: string };
+    try {
+      res = await fetch("/api/booking/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          start: selectedSlot,
+          name: data.get("name"),
+          email: data.get("email"),
+          company: data.get("company"),
+          notes: data.get("notes"),
+          website: data.get("website"),
+          timeZone,
+        }),
+      }).then((r) => r.json().then((j) => ({ ok: r.ok, ...j })));
+    } catch {
+      res = { ok: false, message: "Could not reach the server. Please try again." };
+    }
 
     if (res.ok) {
       setResult({ meetLink: res.meetLink });
@@ -184,7 +196,9 @@ export function BookingWidget() {
   if (step === "done") {
     return (
       <div className="rounded-(--radius-card) border border-inverted bg-surface p-10 text-center">
-        <h2 className="text-h3">You&apos;re booked</h2>
+        <h2 ref={foco.alvo} tabIndex={-1} className="text-h3">
+          You&apos;re booked
+        </h2>
         <p className="mt-4 text-sm text-muted text-pretty">
           A calendar invite is on its way to your inbox. You can reschedule or cancel from
           the invite itself — no need to email me.
@@ -206,7 +220,10 @@ export function BookingWidget() {
       {step !== "details" && step !== "sending" && (
         <>
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-h3">Pick a time</h2>
+            {/* Volta da tela de dados: foco no título. Volta com erro: foco na mensagem. */}
+            <h2 ref={message ? undefined : foco.alvo} tabIndex={-1} className="text-h3">
+              Pick a time
+            </h2>
 
             <div className="flex items-center gap-3">
               <p className="hidden text-xs text-subtle sm:block">
@@ -279,7 +296,12 @@ export function BookingWidget() {
               <button
                 key={slot.start}
                 type="button"
-                onClick={() => { setSelectedSlot(slot.start); setStep("details"); }}
+                onClick={() => {
+                  foco.marcar();
+                  setMessage(""); // erro antigo não volta para assombrar a próxima tentativa
+                  setSelectedSlot(slot.start);
+                  setStep("details");
+                }}
                 className="rounded-xl border border-border py-3 text-sm text-muted transition-colors hover:border-inverted hover:bg-primary/10 hover:text-text"
               >
                 {formatTime(slot.start)}
@@ -287,7 +309,11 @@ export function BookingWidget() {
             ))}
           </div>
 
-          {message && <p className="mt-4 text-sm text-warning">{message}</p>}
+          {message && (
+            <p ref={foco.alvo} tabIndex={-1} className="mt-4 text-sm text-warning">
+              {message}
+            </p>
+          )}
         </>
       )}
 
@@ -295,13 +321,19 @@ export function BookingWidget() {
         <form onSubmit={submit} className="space-y-4">
           <button
             type="button"
-            onClick={() => { setSelectedSlot(null); setStep("picking"); }}
+            onClick={() => {
+              foco.marcar();
+              setSelectedSlot(null);
+              setStep("picking");
+            }}
             className="text-xs text-muted hover:text-text"
           >
             ← Change time
           </button>
 
-          <p className="text-lead">
+          {/* Foco aqui ao escolher o horário: o leitor de tela confirma dia e hora antes
+              dos campos. */}
+          <p ref={foco.alvo} tabIndex={-1} className="text-lead">
             {new Date(selectedSlot).toLocaleDateString("en-GB", {
               timeZone, weekday: "long", day: "numeric", month: "long",
             })}

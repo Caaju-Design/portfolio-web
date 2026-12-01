@@ -30,7 +30,7 @@ const FOLGA = 4;
 
 const faixa = cn(
   "relative -mt-(--radius-card) box-content h-10 rounded-b-(--radius-card) pt-(--radius-card) md:h-14",
-  "transition-transform duration-700 ease-[var(--ease-out-expo)]",
+  "transition-transform duration-700 ease-[var(--ease-out-expo)] motion-reduce:transition-none",
 );
 
 export function ArrivalBands() {

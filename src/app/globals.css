@@ -166,7 +166,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   /* O header é sticky (h-16). Sem isto, âncora e skip-link levam o alvo
      para debaixo do header. */
@@ -212,13 +211,32 @@ h1, h2, h3, h4 {
   outline-color: var(--color-primary);
 }
 
-/* Respeita quem pediu menos movimento */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Movimento reduzido é tratado CASO A CASO, perto de cada animação, e não mais com a
+   regra global `* { animation-duration: 0.01ms !important }`.
+   🔴 Por quê: o guia `motion` do Modern Web Guidance proíbe a regra global. Ela deixava
+      algumas animações MAIS bruscas (pulavam direto pro fim), cortava também transições
+      que não são movimento (cor, fundo) e escondia de quem escreve o componente que ali
+      havia uma decisão a tomar.
+   ⚠️ A regra agora é: o que DESLOCA, escala, gira ou anda sozinho entra só com
+      `motion-safe:` / `@media (prefers-reduced-motion: no-preference)`, ou sai com
+      `motion-reduce:transition-none`. Cor, fundo e opacidade continuam animando.
+      Inventário em 30/11/2026: Intro (some), case-entra (opt-in), marquee (motion-safe),
+      faixas do rodapé, header, NavPill, menu mobile, CaseCard (motion-reduce), setas
+      com `active:scale` (motion-safe) e a rolagem suave abaixo. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Menu mobile (MobileMenu.tsx) em navegador SEM popover (iOS < 18.3): o atributo
+   `popover` é ignorado e o cartão apareceria sempre. Aqui ele só aparece com o
+   `data-aberto` que o botão alterna. Com popover nativo, quem esconde é o navegador.
+   ⚠️ Fora de @layer, igual às regras de cima: precisa vencer o `fixed`/`block` dos
+      utilitários do cartão. */
+@supports not selector(:popover-open) {
+  .menu-mobile:not([data-aberto]) {
+    display: none;
   }
 }
 

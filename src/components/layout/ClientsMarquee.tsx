@@ -34,7 +34,7 @@ export function ClientsMarquee() {
         Product work delivered for
       </p>
       <div className="marquee-fade overflow-hidden">
-        <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
+        <div className="flex w-max motion-safe:animate-marquee hover:[animation-play-state:paused]">
           {lista(false)}
           {lista(true)}
         </div>

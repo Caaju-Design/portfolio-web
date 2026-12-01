@@ -7,15 +7,25 @@
  * 🔴 Antes dele, abaixo do `md` o site NÃO TINHA menu. O `NavPill` é `hidden md:flex`, e
  *    quem chegava pelo LinkedIn no telefone via só a logo e o "Book a call".
  *
- * ⚠️ O cartão é `fixed`, mas mora dentro do `<header>` de propósito: assim o `onFocus` do
- *    `HeaderAutoHide` continua valendo e o header nunca some com o menu aberto.
+ * 💡 É um POPOVER NATIVO (`popover="auto"` + `popoverTarget`), como manda o guia `navbar`
+ *    do Modern Web Guidance. O navegador entrega de graça o que antes era código nosso:
+ *    Esc fecha, toque fora fecha, o cartão sobe para a top layer e, ao fechar, o foco
+ *    volta para o botão. Também saiu a trava de rolagem com `body.style.overflow`, que o
+ *    guia proíbe; o `overscroll-contain` impede que rolar o cartão role a página.
  *
- * ⚠️ Fecha em três caminhos, e os três são necessários: Esc, toque fora do cartão e troca
- *    de rota. Sem o último, o Link do Next navega e o menu fica aberto por cima da página nova.
+ * ⚠️ Popover é Baseline desde jan/2025 (iOS 18.3). Abaixo disso, o fallback é o mínimo
+ *    que o CLAUDE.md permite: o botão alterna `data-aberto` e o CSS esconde o cartão
+ *    fechado (`.menu-mobile` no globals.css). Sem Esc nem toque fora, mas funciona.
+ *
+ * ⚠️ O cartão mora dentro do `<header>` de propósito: a top layer muda onde ele é
+ *    PINTADO, não onde está no DOM. O `onFocus` do `HeaderAutoHide` continua recebendo o
+ *    foco de dentro dele, e o header nunca some com o menu aberto.
+ *
+ * ⚠️ Troca de rota ainda fecha na mão: o Link do Next navega sem desmontar o Header.
  *
  * 💡 As pílulas entram em cascata: `starting:` (o @starting-style) dá o ponto de partida
- *    quando o cartão sai do `hidden`, e o `transitionDelay` por índice escalona. Com
- *    movimento reduzido, o `motion-reduce` corta as transições e o cartão só aparece.
+ *    quando o cartão abre, e o `transitionDelay` por índice escalona. Com movimento
+ *    reduzido, o `motion-reduce` corta as transições e o cartão só aparece.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -33,55 +43,34 @@ function estaAtivo(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Detecta na hora do clique (só no navegador), nunca no render: o SSR não tem `HTMLElement`. */
+const temPopover = () => Object.hasOwn(HTMLElement.prototype, "popover");
+
 export function MobileMenu({ items }: { readonly items: readonly Item[] }) {
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const id = useId();
-  const botao = useRef<HTMLButtonElement>(null);
   const cartao = useRef<HTMLDivElement>(null);
 
   // Troca de rota fecha o menu: o "Link" navega sem desmontar o Header.
   useEffect(() => {
+    const el = cartao.current;
+    if (el && temPopover() && el.matches(":popover-open")) el.hidePopover();
     setAberto(false);
   }, [pathname]);
-
-  useEffect(() => {
-    if (!aberto) return;
-
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setAberto(false);
-      botao.current?.focus();
-    };
-    const aoTocar = (e: PointerEvent) => {
-      const alvo = e.target as Node;
-      if (cartao.current?.contains(alvo) || botao.current?.contains(alvo)) return;
-      setAberto(false);
-    };
-
-    // A página por baixo não rola enquanto o menu está aberto.
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", aoTeclar);
-    document.addEventListener("pointerdown", aoTocar);
-    cartao.current?.querySelector("a")?.focus({ preventScroll: true });
-
-    return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", aoTeclar);
-      document.removeEventListener("pointerdown", aoTocar);
-    };
-  }, [aberto]);
 
   return (
     <>
       <button
-        ref={botao}
         type="button"
+        popoverTarget={id}
         aria-expanded={aberto}
         aria-controls={id}
         aria-label={aberto ? "Close menu" : "Open menu"}
-        onClick={() => setAberto((a) => !a)}
+        // Com popover nativo quem abre é o `popoverTarget`; o clique só serve ao fallback.
+        onClick={() => {
+          if (!temPopover()) setAberto((a) => !a);
+        }}
         className={cn(
           "ml-1 flex size-9 shrink-0 items-center justify-center rounded-button text-on-inverted transition-colors hover:bg-on-inverted/10 md:hidden",
           aberto && "bg-on-inverted/10",
@@ -104,8 +93,17 @@ export function MobileMenu({ items }: { readonly items: readonly Item[] }) {
       <div
         ref={cartao}
         id={id}
-        hidden={!aberto}
-        className="pointer-events-auto fixed inset-x-4 top-[4.25rem] max-h-[calc(100dvh-5.25rem)] overflow-y-auto rounded-(--radius-card) bg-inverted p-6 text-on-inverted shadow-2xl shadow-black/20 md:hidden"
+        popover="auto"
+        data-aberto={aberto || undefined}
+        onToggle={(e) => {
+          const abriu = e.newState === "open";
+          setAberto(abriu);
+          // Popover não move o foco sozinho, e o autoFocus do React só vale na montagem.
+          if (abriu) cartao.current?.querySelector("a")?.focus({ preventScroll: true });
+        }}
+        // `m-0 h-auto border-0 bottom-auto` desfazem o estilo padrão de [popover] (centro
+        // da tela, borda, inset 0) para o cartão ficar onde sempre ficou.
+        className="menu-mobile pointer-events-auto fixed inset-x-4 top-[4.25rem] bottom-auto m-0 h-auto max-h-[calc(100dvh-5.25rem)] w-auto overflow-y-auto overscroll-contain rounded-(--radius-card) border-0 bg-inverted p-6 text-on-inverted shadow-2xl shadow-black/20 md:hidden"
       >
         <nav aria-label="Main">
           <ul className="flex flex-col items-start gap-2">
