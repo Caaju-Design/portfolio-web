@@ -1,4 +1,8 @@
-/** Ofertas e âncoras de preço — espelha docs/positioning.md §5. */
+/**
+ * Formas de contratar os serviços da Caáju, uma por frente (ADR-034). Antes eram planos
+ * para "me contratar" (Advisory, Fractional Lead, Design Partner); a Manu tirou a pessoa da
+ * frente em 29/11: quem contrata, contrata a Caáju.
+ */
 export type Tier = {
   slug: string;
   name: string;
@@ -14,82 +18,52 @@ export type Tier = {
 
 export const tiers: Tier[] = [
   {
-    slug: "advisory",
-    name: "Design Advisory",
-    cadence: "About one day a week",
-    kind: "retainer",
-    summary:
-      "Senior direction for a team that already ships, but needs someone to set the bar and hold it.",
-    bestFor: "You have designers. You don't have a design leader.",
-    includes: [
-      "Weekly working session with the team",
-      "Critique and direction on work in progress",
-      "Mentoring for designers",
-      "Async availability for decisions",
-    ],
-  },
-  {
-    slug: "fractional-lead",
-    name: "Fractional Design Lead",
-    cadence: "Two to three days a week",
-    kind: "retainer",
-    featured: true,
-    summary:
-      "I run the design function end to end — the same job as a Head of Design, without the hire.",
-    bestFor: "Design is a bottleneck and the roadmap is waiting on it.",
-    includes: [
-      "Design strategy tied to the product roadmap",
-      "Product discovery and research",
-      "Design system: build, govern, or rescue",
-      "Managing and growing designers",
-      "Alignment with product and engineering leadership",
-      "Hiring support when you're ready for a full-time lead",
-    ],
-  },
-  {
-    slug: "design-partner",
-    name: "Design Partner",
-    cadence: "Ongoing · team included",
-    kind: "retainer",
-    summary:
-      "I lead and assemble the team. Strategy and execution delivered together, as one unit.",
-    bestFor: "You need output and direction, and you need both now.",
-    includes: [
-      "Everything in Fractional Design Lead",
-      "A design team assembled and managed by me",
-      "Research capacity",
-      "Single point of accountability for delivery",
-    ],
-  },
-  {
-    slug: "discovery-sprint",
-    name: "Discovery Sprint",
-    cadence: "Fixed scope · three weeks",
+    slug: "strategy-sprint",
+    name: "Strategy Sprint",
+    cadence: "Fixed scope · three to four weeks",
     kind: "project",
     summary:
-      "Structured discovery before you commit engineering budget to the wrong thing.",
-    bestFor: "The roadmap is built on opinion and nobody has talked to users.",
+      "Structured discovery before you commit budget to the wrong thing. It's usually where working together starts.",
+    bestFor: "The roadmap runs on opinion and nobody has talked to users.",
     includes: [
       "Stakeholder and user interviews",
-      "UX audit of the current product",
+      "Audit of the current product",
       "Opportunity mapping",
       "Prioritised roadmap with rationale",
       "Findings presented to your leadership",
     ],
   },
   {
-    slug: "design-system-audit",
-    name: "Design System Audit",
-    cadence: "Fixed scope · two weeks",
+    slug: "design-project",
+    name: "Design Project",
+    cadence: "Scoped to the outcome",
     kind: "project",
     summary:
-      "A diagnosis of what your system actually is, and a plan to make it survive.",
-    bestFor: "Every squad rebuilds the same component a slightly different way.",
+      "A product, a design system or a brand, designed and documented so your team and your AI agents can build from it.",
+    bestFor: "You know what needs to exist and need it designed right.",
     includes: [
-      "Inventory of components and inconsistencies",
-      "Token architecture",
-      "Migration plan, sequenced by effort and impact",
-      "Governance model so it doesn't rot again",
+      "Flows, interfaces and prototypes",
+      "Design system on Portinari, our design platform",
+      "Brand and visual language",
+      "Specs for every state and edge case",
+      "Design QA before release",
+    ],
+  },
+  {
+    slug: "evolution-partnership",
+    name: "Evolution Partnership",
+    cadence: "Ongoing · monthly",
+    kind: "retainer",
+    featured: true,
+    summary:
+      "We stay with your product: following the build, measuring results and deciding together what to improve next.",
+    bestFor: "Your product is live and design has to keep up with it.",
+    includes: [
+      "Implementation follow-up and design QA",
+      "Success metrics defined up front",
+      "Monthly evolution review",
+      "Experiments and continuous improvement",
+      "Specialists from our partner network when needed",
     ],
   },
 ];

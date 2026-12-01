@@ -11,7 +11,7 @@ import { tiers } from "@/content/services";
 import { type CaseSummary, listCases } from "@/lib/cases";
 
 /**
- * Uma página por disciplina: o que entra, o que fica de resultado, como contratar, os
+ * Uma página por frente (Strategy, Design, Evolution — ADR-034): o que entra, o que fica de resultado, como contratar, os
  * cases que provam e, no fim, as outras disciplinas. Referência: as páginas de serviço da
  * afternow.co, cada uma com detalhes próprios e links para as demais.
  *
@@ -40,9 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * ⚠️ Diferente do /work, banco fora do ar NÃO derruba esta página: os cases aqui são
  *    prova complementar, não o conteúdo. Sem eles a seção some e o resto fica de pé.
  */
-async function casesDaDisciplina(slug: string): Promise<CaseSummary[]> {
+async function casesDaFrente(tags: readonly string[]): Promise<CaseSummary[]> {
   try {
-    return (await listCases()).filter((c) => c.disciplines?.includes(slug));
+    return (await listCases()).filter((c) => c.disciplines?.some((t) => tags.includes(t)));
   } catch {
     return [];
   }
@@ -53,7 +53,7 @@ export default async function DisciplinePage({ params }: Props) {
   const d = getDiscipline(slug);
   if (!d) notFound();
 
-  const cases = await casesDaDisciplina(d.slug);
+  const cases = await casesDaFrente(d.caseTags);
   const portas = tiers.filter((t) => d.tiers.includes(t.slug));
   const outras = disciplines.filter((o) => o.slug !== d.slug);
 
@@ -61,6 +61,9 @@ export default async function DisciplinePage({ params }: Props) {
     <>
       <Section spacing="loose">
         <SectionHeader as="h1" eyebrow="Services" title={d.name} description={d.lead} />
+        <p className="mt-6 font-mono text-xs uppercase tracking-[0.18em] text-primary-text">
+          {d.stages.join(" · ")}
+        </p>
         <div className="mt-10 flex flex-wrap gap-4">
           <Button href="/call" size="lg">
             Book a call
@@ -101,9 +104,24 @@ export default async function DisciplinePage({ params }: Props) {
         </div>
       </Section>
 
+      <Section spacing="tight">
+        <SectionHeader
+          eyebrow="What we measure"
+          title="Simple has to be proven"
+          description="We don't build your product, so our work is judged by how simple it is to use. These are the numbers we track in this front."
+        />
+        <ul className="mt-12 grid gap-px overflow-hidden rounded-(--radius-card) border border-border bg-border md:grid-cols-3">
+          {d.measures.map((line) => (
+            <li key={line} className="bg-surface p-6 text-lead text-muted text-pretty">
+              {line}
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       {cases.length > 0 && (
         <Section>
-          <SectionHeader eyebrow="Work" title="Where I've done this" />
+          <SectionHeader eyebrow="Work" title="Where we've done this" />
           <div className="mt-12 grid gap-x-6 gap-y-14 md:grid-cols-2">
             {cases.map((item) => (
               <CaseCard key={item.slug} item={item} />
@@ -116,7 +134,7 @@ export default async function DisciplinePage({ params }: Props) {
         <SectionHeader
           eyebrow="Engagements"
           title="Ways to start"
-          description="Scope and investment are agreed on the call, once I understand what you actually need."
+          description="Scope and investment are agreed on the call, once we understand what you actually need."
         />
         <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {portas.map((t) => (
@@ -133,7 +151,7 @@ export default async function DisciplinePage({ params }: Props) {
       </Section>
 
       <Section>
-        <SectionHeader eyebrow="Other services" title="Explore what else I lead" />
+        <SectionHeader eyebrow="Other services" title="Explore our other fronts" />
         <DisciplineCards items={outras} className="mt-12" />
       </Section>
     </>

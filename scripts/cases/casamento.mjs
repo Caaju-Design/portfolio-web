@@ -39,7 +39,7 @@ export const casamento = {
     alt: "The invitation's hero, a watercolour painting with the G&E monogram, on a laptop and a phone",
   },
   delivered: ["Art direction", "UX", "Website", "Engineering"],
-  // As páginas de serviço que este case prova (slugs de content/disciplines.ts).
+  // As páginas de serviço que este case prova (slugs antigos; content/disciplines.ts traduz pelas `caseTags`).
   // Direção de arte, monograma e paleta: o que deste case prova uma das disciplinas é Brand.
   disciplines: ["brand"],
 
