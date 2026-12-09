@@ -569,3 +569,19 @@ html[data-intro="saindo"] .intro-trilho {
   background-size: 64px 64px;
   mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 40%, transparent 100%);
 }
+
+/* Diálogo modal nativo (ADR-036, `DialogoDeConfirmacao` do caaju-ui no termo gerativo).
+   O preflight do Tailwind zera a margem de tudo, e o `margin: auto` do navegador era o
+   que centralizava o <dialog> — sem isto o termo abre colado no canto. A contenção de
+   rolagem é obrigatória pelo guia `dialog` do Modern Web Guidance (melhoria progressiva:
+   no Safari o fundo já fica inerte pelo `showModal()`). */
+@layer base {
+  dialog:modal {
+    margin: auto;
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+}

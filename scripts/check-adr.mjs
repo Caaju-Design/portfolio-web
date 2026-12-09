@@ -87,6 +87,34 @@ const REGRAS = [
     comoCorrigir: "usar o Admin SDK via @/lib/firebase/admin",
   },
   {
+    id: "ADR-036",
+    titulo: "experiencia gerativa nao toca o banco de operacao",
+    /**
+     * Decisao da Manu em 09/12: o banco da experiencia gerativa e OUTRO projeto Firebase,
+     * com conta de servico propria. Se um furo aparecer na rota gerativa, a credencial
+     * dela nao pode abrir `cases`, `leads` nem `accessLogs`.
+     *
+     * Basta um import para desfazer isso em silencio: `lib/rate-limit.ts` e
+     * `lib/trafego/*` usam o Admin do banco de operacao por baixo. Daqui so se fala com
+     * `lib/gerativo/firebase.ts`.
+     */
+    padrao: /from\s+["']@\/lib\/(?:firebase\/admin|rate-limit|trafego\/[\w-]+|audit|admin|cases|insights)["']/g,
+    onde: (rel) =>
+      rel.startsWith("lib/gerativo/") || rel.startsWith("app/api/gerativo/") || rel.startsWith("components/gerativo/"),
+    isento: () => false,
+    comoCorrigir: "usar dbGerativo() de @/lib/gerativo/firebase",
+  },
+  {
+    id: "ADR-036",
+    titulo: "resposta do modelo nunca vira HTML",
+    // O modelo devolve blocos do catalogo; o Renderizador desenha com caaju-ui. HTML cru
+    // vindo de IA e injecao esperando acontecer.
+    padrao: /dangerouslySetInnerHTML|innerHTML\s*=/g,
+    onde: (rel) => rel.startsWith("components/gerativo/") || rel.startsWith("lib/gerativo/"),
+    isento: () => false,
+    comoCorrigir: "acrescentar um tipo de bloco em lib/gerativo/catalogo.ts e desenhar no Renderizador",
+  },
+  {
     id: "ADR-002",
     titulo: "dominio nunca hardcoded",
     // Trocar de dominio deve ser trocar uma variavel, nao caçar string.

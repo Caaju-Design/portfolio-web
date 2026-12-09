@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DisciplineCards } from "@/components/sections/DisciplineCards";
+import { Comparador } from "@/components/gerativo/Comparador";
 import { Section, SectionHeader } from "@/components/ui/Section";
 import { disciplines, stages } from "@/content/disciplines";
 import { tiers } from "@/content/services";
@@ -125,6 +126,19 @@ export default function ServicesPage() {
               </Button>
             </Card>
           ))}
+        </div>
+      </Section>
+
+      {/* ADR-036: primeiro recurso gerativo. Fica depois dos formatos de contrato, que é
+          quando o visitante se pergunta se precisa mesmo de alguém de fora. */}
+      <Section spacing="tight" id="compare" className="border-y border-border bg-surface">
+        <SectionHeader
+          eyebrow="Do you even need us?"
+          title="On your own or with Caáju"
+          description="Tell us where you are and we'll lay the two paths side by side, honestly. Sometimes the answer is that you don't need us yet."
+        />
+        <div className="mt-12">
+          <Comparador />
         </div>
       </Section>
 

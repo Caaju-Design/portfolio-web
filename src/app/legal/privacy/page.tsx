@@ -13,9 +13,9 @@ export const metadata: Metadata = {
  * Descreve o comportamento real implementado no código. Não copiar modelo
  * genérico: política que não corresponde ao sistema é pior que nenhuma.
  */
-const POLICY_VERSION = "2026-08";
+const POLICY_VERSION = "2026-12";
 
-const sections = [
+const sections: { title: string; id?: string; body: string[] }[] = [
   {
     title: "What I collect, and only when you give it",
     body: [
@@ -52,6 +52,17 @@ const sections = [
     ],
   },
   {
+    // ADR-036. Tem que bater com o termo de `lib/gerativo/termo.ts`: mudou um, muda o outro.
+    title: "The AI-generated sections",
+    id: "generative",
+    body: [
+      "Some sections of the site can be generated for you by an AI model. They only run after you read and accept a short notice, and nothing is sent before that.",
+      "What you choose and type there is sent to OpenRouter, which routes it to a free model run by another provider. Free models may store your input and use it to train future models, so please don't type personal or confidential information. Obvious contact details (emails, phone numbers, ID numbers, links) are removed before sending.",
+      "The generated answer is cached anonymously for up to 30 days in a database kept separate from the one that holds leads and access records, so the same question isn't paid for twice. To limit abuse, a one-way hash of your IP address and browser, with a salt that changes daily, is kept for two days.",
+      "None of this is linked to your name or email. Legal basis: your consent, which you can withdraw by clearing this site's data in your browser.",
+    ],
+  },
+  {
     title: "Your rights",
     body: [
       "Under the GDPR and Brazil's LGPD you can ask for a copy of your data, ask for it to be corrected, ask for it to be deleted, or object to my processing of it.",
@@ -84,7 +95,7 @@ export default function PrivacyPage() {
 
         <div className="mt-16 space-y-12">
           {sections.map((section) => (
-            <section key={section.title}>
+            <section key={section.title} id={section.id}>
               <h2 className="text-h3">{section.title}</h2>
               <div className="mt-4 space-y-3">
                 {section.body.map((p) => (
