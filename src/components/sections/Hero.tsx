@@ -1,3 +1,4 @@
+import { LeadPorOrigem } from "@/components/gerativo/LeadPorOrigem";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { site } from "@/lib/site";
@@ -31,11 +32,8 @@ export function Hero() {
             And we measure it.
           </h1>
 
-          <p className="mt-8 max-w-2xl text-lead text-muted text-pretty">
-            Caáju doesn&apos;t develop software. We&apos;re the design partner between people, business
-            and technology: we make sure what your team builds is simple to use, and we prove it with
-            research and real usage data.
-          </p>
+          {/* ADR-039 (ideia 11): o parágrafo muda pela origem do visitante; o título não. */}
+          <LeadPorOrigem className="mt-8 max-w-2xl text-lead text-muted" />
 
           <div className="mt-10 flex flex-wrap gap-4">
             <Button href="/call" size="lg">

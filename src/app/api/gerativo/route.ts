@@ -13,6 +13,7 @@ import {
 import { gerar } from "@/lib/gerativo/openrouter";
 import { criarLead, novoIdExterno } from "@/lib/leads/sales-os";
 import { RECURSOS } from "@/lib/gerativo/recursos";
+import { pareceRobo } from "@/lib/gerativo/robo";
 import { TERMO_VERSAO } from "@/lib/gerativo/termo";
 
 export const runtime = "nodejs";
@@ -41,6 +42,7 @@ const AVISOS = {
   chamadas: "You've used today's fresh generations. Here's the hand-written version.",
   teto: "The generator hit today's limit. Here's the hand-written version.",
   falha: "The generator stumbled, so here's the version we wrote by hand.",
+  robo: "Automated clients get the hand-written version. Structured data for agents lives at /agents.json.",
 } as const;
 
 export async function POST(request: NextRequest) {
@@ -70,7 +72,7 @@ export async function POST(request: NextRequest) {
   // "agendar conversa". Esperamos a resposta (5s no máximo) porque a função da Vercel pode
   // ser congelada logo depois do return; falhou, o visitante não percebe.
   let lead: string | undefined;
-  if (recurso.briefing && aviso !== AVISOS.pedidos) {
+  if (recurso.briefing && aviso !== AVISOS.pedidos && aviso !== AVISOS.robo) {
     const idExterno = novoIdExterno();
     const pagina = new URL(request.headers.get("referer") ?? "/", "https://x").pathname.slice(0, 80);
     const criado = await criarLead({
@@ -96,6 +98,8 @@ async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string
     aviso: AVISOS[motivo],
   });
   if (!ativo()) return estatico("desligado");
+  // ADR-039 (ideia 8): robô e agente não gastam modelo nem cota de gente.
+  if (pareceRobo(request.headers.get("user-agent"))) return estatico("robo");
 
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";

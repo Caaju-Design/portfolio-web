@@ -111,6 +111,17 @@ const blocoPaleta = z.strictObject({
   porque: texto(300),
 });
 
+/**
+ * Ideia 6 — Golden Circle (Simon Sinek) da ideia do visitante. Ele traz o porquê; a Caáju
+ * desenha o como; o time dele constrói o quê. O cliente troca de anel sem nova chamada.
+ */
+const blocoCirculo = z.strictObject({
+  tipo: z.literal("circulo"),
+  porque: texto(220),
+  como: texto(320),
+  oque: texto(220),
+});
+
 export const BLOCOS = {
   titulo: blocoTitulo,
   texto: blocoTexto,
@@ -121,6 +132,7 @@ export const BLOCOS = {
   acao: blocoAcao,
   etapas: blocoEtapas,
   paleta: blocoPaleta,
+  circulo: blocoCirculo,
 } as const;
 
 export type TipoDeBloco = keyof typeof BLOCOS;
@@ -134,7 +146,8 @@ export type Bloco =
   | z.infer<typeof blocoAviso>
   | z.infer<typeof blocoAcao>
   | z.infer<typeof blocoEtapas>
-  | z.infer<typeof blocoPaleta>;
+  | z.infer<typeof blocoPaleta>
+  | z.infer<typeof blocoCirculo>;
 
 export type Destino = (typeof DESTINOS)[number];
 

@@ -12,6 +12,7 @@ import {
 } from "@caaju-design/caaju-ui-react";
 
 import type { Bloco, Destino } from "@/lib/gerativo/catalogo";
+import { Circulo } from "./Circulo";
 import { ETAPAS_EM_ORDEM, Paleta } from "./Paleta";
 
 /**
@@ -134,6 +135,9 @@ function UmBloco({ bloco }: { bloco: Bloco }) {
 
     case "paleta":
       return <Paleta bloco={bloco} />;
+
+    case "circulo":
+      return <Circulo bloco={bloco} />;
 
     default:
       return null;

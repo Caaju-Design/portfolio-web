@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 
 import { esquemaDeResposta } from "./catalogo.ts";
 import { limparTexto } from "./higiene.ts";
+import { origemDe } from "./origem.ts";
+import { pareceRobo } from "./robo.ts";
+import { LINHAS, MAX_LINHA } from "./linhas-do-hero.ts";
 
 test("higiene: tira e-mail, telefone, documento e link", () => {
   const sujo =
@@ -98,4 +101,39 @@ test("etapas: só as seis do método", () => {
   const ok = { tipo: "etapas", atual: "Discover", itens: ["Discover", "Structure", "Design"].map((etapa) => ({ etapa, texto: "x" })) };
   assert.equal(roadmap.safeParse({ blocos: [ok] }).success, true);
   assert.equal(roadmap.safeParse({ blocos: [{ ...ok, atual: "Launch" }] }).success, false);
+});
+
+test("círculo: os três anéis, com limite de tamanho", () => {
+  const e = esquemaDeResposta(["circulo"], 2);
+  assert.ok(e.safeParse({ blocos: [{ tipo: "circulo", porque: "a", como: "b", oque: "c" }] }).success);
+  assert.ok(!e.safeParse({ blocos: [{ tipo: "circulo", porque: "a", como: "b" }] }).success);
+  assert.ok(!e.safeParse({ blocos: [{ tipo: "circulo", porque: "x".repeat(221), como: "b", oque: "c" }] }).success);
+});
+
+test("origem: caixa certa e nada do endereço sai daqui", () => {
+  const h = "caaju.com.br";
+  assert.equal(origemDe("https://www.linkedin.com/feed/", "", h), "linkedin");
+  assert.equal(origemDe("https://lnkd.in/abc", "", h), "linkedin");
+  assert.equal(origemDe("", "?utm_source=LinkedIn", h), "linkedin");
+  assert.equal(origemDe("", "?utm_source=newsletter", h), "campanha");
+  assert.equal(origemDe("https://www.google.com/", "", h), "busca");
+  assert.equal(origemDe("https://chatgpt.com/", "", h), "ia");
+  assert.equal(origemDe("https://blog.qualquer.dev/post", "", h), "indicacao");
+  assert.equal(origemDe("https://" + h + "/work", "", h), "direto");
+  assert.equal(origemDe("", "", h), "direto");
+  assert.equal(origemDe("não é url", "", h), "direto");
+  // "google.com.evil.io" não é busca só por conter o nome: precisa ser o host do buscador.
+  assert.equal(origemDe("https://notgoogle.example/", "", h), "indicacao");
+});
+
+test("hero: toda linha escrita à mão cabe no espaço reservado", () => {
+  for (const linha of Object.values(LINHAS)) assert.ok(linha.length <= MAX_LINHA, linha);
+});
+
+test("robô: agente e script não gastam modelo; navegador de gente passa", () => {
+  assert.ok(pareceRobo("Mozilla/5.0 (compatible; GPTBot/1.0)"));
+  assert.ok(pareceRobo("Claude-User/1.0"));
+  assert.ok(pareceRobo("python-requests/2.31"));
+  assert.ok(pareceRobo(""));
+  assert.ok(!pareceRobo("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"));
 });

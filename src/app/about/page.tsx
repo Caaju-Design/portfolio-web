@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { GoldenCircle } from "@/components/gerativo/GoldenCircle";
 import { FinalCta } from "@/components/sections/FinalCta";
 import { Button } from "@/components/ui/Button";
 import { Section, SectionHeader } from "@/components/ui/Section";
@@ -188,6 +189,19 @@ export default function AboutPage() {
               <p className="mt-3 leading-relaxed text-muted text-pretty">{item.body}</p>
             </div>
           ))}
+        </div>
+      </Section>
+
+      {/* ADR-039 (ideia 6): o Golden Circle da ideia do visitante. Ele traz o porquê, a
+          Caáju desenha o como, o time dele constrói o quê. */}
+      <Section spacing="tight" id="your-why">
+        <SectionHeader
+          eyebrow="Start with why"
+          title="You bring the why. We design the how. Your team builds it."
+          description="Tell us your idea in a sentence and see where each of us comes in."
+        />
+        <div className="mt-12">
+          <GoldenCircle />
         </div>
       </Section>
 

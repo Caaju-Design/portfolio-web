@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 
 import { SESSION_COOKIE, adminAuth, adminDb } from "@/lib/firebase/admin";
 import { logAccess } from "@/lib/audit";
-import { Section } from "@/components/ui/Section";
+import { Section, SectionHeader } from "@/components/ui/Section";
+import { CasoNoSeuSetor } from "@/components/gerativo/CasoNoSeuSetor";
 
 /**
  * A AUTORIDADE DE SEGURANÇA MORA AQUI.
@@ -107,6 +108,31 @@ export default async function DeepCasePage({
           <p className="text-muted">
             Deep content blocks render here once the Firestore seed is in place.
           </p>
+        </div>
+
+        {/* ADR-039 (ideia 5): o case lido para o setor de quem destravou. Só os campos do
+            card PÚBLICO de /work viram prop; nada de `deepBlocks` aqui, nunca. */}
+        <div className="mt-20" id="your-sector">
+          <SectionHeader
+            eyebrow="Your turn"
+            title="What would this look like in your sector?"
+            description="Pick your sector. We only send the public summary of this case to the AI model, never the confidential material."
+          />
+          <div className="mt-10">
+            <CasoNoSeuSetor
+              resumo={{
+                slug,
+                titulo: String(data.title ?? ""),
+                setorDoCaso: String(data.industry ?? ""),
+                manchete: String(data.headline ?? ""),
+                entregas: Array.isArray(data.delivered)
+                  ? (data.delivered as unknown[]).map(String).slice(0, 6)
+                  : Array.isArray(data.services)
+                    ? (data.services as unknown[]).map(String).slice(0, 6)
+                    : [],
+              }}
+            />
+          </div>
         </div>
 
         <p className="mt-20 border-t border-border pt-8 text-xs text-subtle">
