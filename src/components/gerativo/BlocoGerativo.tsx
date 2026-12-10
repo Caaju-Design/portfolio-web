@@ -28,6 +28,15 @@ type Estado =
   | { fase: "pronto"; blocos: Bloco[]; origem: string; aviso?: string }
   | { fase: "erro"; mensagem: string };
 
+/** O card já criado nesta aba (proposta-relâmpago), para a auditoria entrar no mesmo. */
+function leadDaSessao(): string | undefined {
+  try {
+    return sessionStorage.getItem(CHAVE_DO_LEAD) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function termoAceito(): boolean {
   try {
     return localStorage.getItem(CHAVE_DO_TERMO) === TERMO_VERSAO;
@@ -40,12 +49,15 @@ export function BlocoGerativo({
   recurso,
   rotuloDoEnvio,
   entradaDe,
+  anexarLead = false,
   children,
 }: {
   recurso: string;
   rotuloDoEnvio: string;
   /** Monta a `entrada` do pedido a partir do formulário. Só opções e texto curto. */
   entradaDe: (dados: FormData) => Record<string, unknown>;
+  /** ADR-040: manda o `idExterno` do card desta aba, para o resultado entrar nele. */
+  anexarLead?: boolean;
   children: ReactNode;
 }) {
   const [estado, setEstado] = useState<Estado>({ fase: "parado" });
@@ -58,7 +70,7 @@ export function BlocoGerativo({
       const r = await fetch("/api/gerativo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recurso, termo: TERMO_VERSAO, entrada }),
+        body: JSON.stringify({ recurso, termo: TERMO_VERSAO, entrada, ...(anexarLead ? { lead: leadDaSessao() } : {}) }),
       });
       if (r.status === 428) {
         // O termo mudou entre a página carregar e o envio: pede de novo.

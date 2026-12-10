@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { esquemaDeResposta } from "./catalogo.ts";
 import { limparTexto } from "./higiene.ts";
 import { origemDe } from "./origem.ts";
+import { enderecoProibido, urlAceita } from "./url-segura.ts";
+import { extrair } from "./extrair.ts";
 import { pareceRobo } from "./robo.ts";
 import { LINHAS, MAX_LINHA } from "./linhas-do-hero.ts";
 
@@ -136,4 +138,56 @@ test("robô: agente e script não gastam modelo; navegador de gente passa", () =
   assert.ok(pareceRobo("python-requests/2.31"));
   assert.ok(pareceRobo(""));
   assert.ok(!pareceRobo("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1"));
+});
+
+test("ssrf: só https público, sem IP, sem credencial, sem porta estranha", () => {
+  assert.ok(urlAceita("https://empresa.com.br/sobre"));
+  assert.ok(urlAceita("https://empresa.com:443/"));
+  for (const ruim of [
+    "http://empresa.com",
+    "https://127.0.0.1/",
+    "https://[::1]/",
+    "https://169.254.169.254/latest/meta-data",
+    "https://user:senha@empresa.com",
+    "https://empresa.com:8080",
+    "https://localhost/",
+    "https://intranet/",
+    "https://algo.internal/",
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "https://" + "a".repeat(300) + ".com",
+    42,
+  ]) assert.equal(urlAceita(ruim), null, String(ruim));
+});
+
+test("ssrf: endereço privado, local, metadados e mapeado são barrados", () => {
+  for (const ip of ["10.0.0.1", "127.0.0.1", "172.20.1.1", "192.168.0.10", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "::ffff:127.0.0.1", "224.0.0.1", "lixo"]) {
+    assert.ok(enderecoProibido(ip), ip);
+  }
+  for (const ip of ["8.8.8.8", "104.16.1.1", "2606:4700::1111"]) assert.ok(!enderecoProibido(ip), ip);
+});
+
+test("extrair: lê texto, ignora script e limpa contato", () => {
+  const l = extrair(`<html lang="pt-BR"><head><title>Clínica &amp; Cia</title>
+    <meta name="description" content="Fale: contato@clinica.com">
+    <meta name="viewport" content="width=device-width"><script>alert("x")</script></head>
+    <body><h1>Fisioterapia <b>para corredores</b></h1><h2>Como funciona</h2>
+    <button>Agendar</button><img src="a.png"><img src="b.png" alt="b"><a href="/x">x</a><form></form></body></html>`);
+  assert.equal(l.titulo, "Clínica & Cia");
+  assert.equal(l.descricao, "Fale: [email]");
+  assert.equal(l.idioma, "pt-BR");
+  assert.ok(l.temViewport);
+  assert.deepEqual(l.cabecalhos, ["Fisioterapia para corredores", "Como funciona"]);
+  assert.deepEqual(l.chamadas, ["Agendar"]);
+  assert.equal(l.imagens, 2);
+  assert.equal(l.imagensSemAlt, 1);
+  assert.equal(l.formularios, 1);
+});
+
+test("wireframe: seções só da lista, de 4 a 8", () => {
+  const e = esquemaDeResposta(["wireframe"], 2);
+  const s = (secao: string) => ({ secao, titulo: "t", texto: "x" });
+  assert.ok(e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq", "cta"].map(s) }] }).success);
+  assert.ok(!e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq"].map(s) }] }).success);
+  assert.ok(!e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq", "iframe"].map(s) }] }).success);
 });

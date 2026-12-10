@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { Section, SectionHeader } from "@/components/ui/Section";
 import { PersonaNaFrente } from "@/components/gerativo/PersonaNaFrente";
 import { Simulador } from "@/components/gerativo/Simulador";
+import { WireframeDeSite } from "@/components/gerativo/WireframeDeSite";
 import { disciplines, getDiscipline } from "@/content/disciplines";
 import { tiers } from "@/content/services";
 import { type CaseSummary, listCases } from "@/lib/cases";
@@ -128,6 +129,20 @@ export default async function DisciplinePage({ params }: Props) {
           />
           <div className="mt-12">
             <Simulador />
+          </div>
+        </Section>
+      )}
+
+      {/* ADR-040, ideia 15: mora no Design até a página do serviço de Websites existir. */}
+      {d.slug === "design" && (
+        <Section spacing="tight" id="wireframe">
+          <SectionHeader
+            eyebrow="Try it"
+            title="Sketch a simple website"
+            description="Tell us what the page should do and we'll lay out the sections, in order, written for your business."
+          />
+          <div className="mt-12">
+            <WireframeDeSite />
           </div>
         </Section>
       )}

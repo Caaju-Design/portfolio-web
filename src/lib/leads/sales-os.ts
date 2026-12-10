@@ -57,9 +57,12 @@ export type EventoDoLead =
     }
   | { tipo: "auditoria"; em: string; url: string; resultado: { blocos: unknown[] } };
 
-async function enviar(caminho: string, dados: unknown): Promise<RespostaDoSales | null> {
+/** `falhou` = OS fora ou rede (vale tentar de novo); `recusado` = o contrato disse não. */
+export type Envio = { ok: RespostaDoSales } | { erro: "sem-segredo" | "recusado" | "falhou" };
+
+export async function enviarBruto(caminho: string, dados: unknown): Promise<Envio> {
   const segredo = process.env.SALES_LEADS_SEGREDO;
-  if (!segredo) return null;
+  if (!segredo) return { erro: "sem-segredo" };
 
   const corpo = JSON.stringify(dados);
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
@@ -75,17 +78,22 @@ async function enviar(caminho: string, dados: unknown): Promise<RespostaDoSales 
         },
         body: corpo,
       });
-      if (r.ok) return (await r.json()) as RespostaDoSales;
+      if (r.ok) return { ok: (await r.json()) as RespostaDoSales };
       // 4xx é o contrato dizendo não: repetir não muda a resposta.
       if (r.status < 500) {
         console.error("[sales-os] recusado", r.status);
-        return null;
+        return { erro: "recusado" };
       }
     } catch (erro) {
       console.error("[sales-os] falhou", (erro as Error)?.name ?? "desconhecido");
     }
   }
-  return null;
+  return { erro: "falhou" };
+}
+
+async function enviar(caminho: string, dados: unknown): Promise<RespostaDoSales | null> {
+  const r = await enviarBruto(caminho, dados);
+  return "ok" in r ? r.ok : null;
 }
 
 export const criarLead = (lead: NovoLead) => enviar("", lead);

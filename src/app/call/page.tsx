@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Section } from "@/components/ui/Section";
 import { BookingWidget } from "./BookingWidget";
+import { Auditoria } from "@/components/gerativo/Auditoria";
 import { Proposta } from "@/components/gerativo/Proposta";
 import { SectionHeader } from "@/components/ui/Section";
 import { site } from "@/lib/site";
@@ -70,6 +71,19 @@ export default function CallPage() {
       />
       <div className="mt-12">
         <Proposta />
+      </div>
+    </Section>
+
+    {/* ADR-040: a auditoria-relâmpago. O resultado entra no mesmo card da proposta, se ela
+        já rodou nesta aba, ou num card novo no Sales do OS. */}
+    <Section spacing="tight" id="audit">
+      <SectionHeader
+        eyebrow="Or start from what you have"
+        title="Get a quick audit of your page"
+        description="Paste your website's address. We read the page's text and point out what makes it harder to understand or use."
+      />
+      <div className="mt-12">
+        <Auditoria />
       </div>
     </Section>
     </>

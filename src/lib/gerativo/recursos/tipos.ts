@@ -20,7 +20,15 @@ export type Recurso<E> = {
   tipos: readonly TipoDeBloco[];
   maxBlocos: number;
   ler(bruto: unknown): E | null;
-  prompt(entrada: E): { sistema: string; usuario: string };
+  prompt(entrada: E, extra?: string): { sistema: string; usuario: string };
+  /**
+   * ADR-040: contexto buscado fora (a página da auditoria). Roda SÓ depois do cache errar e
+   * da cota de chamada passar, para ninguém usar a rota como proxy de graça. Lança
+   * `PaginaInacessivel` quando não dá; a rota vira estático com aviso próprio.
+   */
+  enriquecer?(entrada: E): Promise<string>;
+  /** ADR-040: recurso que só roda com crédito pago no OpenRouter (`GERATIVO_AUDITORIA=1`). */
+  exigeCredito?: boolean;
   estatico(entrada: E): Resposta;
   /**
    * Só nos recursos que viram card no Sales do OS (ideia 3, e a 7 depois). Devolve o

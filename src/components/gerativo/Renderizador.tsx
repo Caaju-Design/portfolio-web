@@ -14,6 +14,7 @@ import {
 import type { Bloco, Destino } from "@/lib/gerativo/catalogo";
 import { Circulo } from "./Circulo";
 import { ETAPAS_EM_ORDEM, Paleta } from "./Paleta";
+import { Wireframe } from "./Wireframe";
 
 /**
  * Desenha a resposta do modelo SÓ com componentes do caaju-ui (ADR-036, pedido da Manu).
@@ -138,6 +139,9 @@ function UmBloco({ bloco }: { bloco: Bloco }) {
 
     case "circulo":
       return <Circulo bloco={bloco} />;
+
+    case "wireframe":
+      return <Wireframe bloco={bloco} />;
 
     default:
       return null;

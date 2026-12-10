@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 
 import { esquemaDeResposta, type Resposta } from "@/lib/gerativo/catalogo";
 import {
@@ -11,7 +11,9 @@ import {
   visitanteDe,
 } from "@/lib/gerativo/guardas";
 import { gerar } from "@/lib/gerativo/openrouter";
-import { criarLead, novoIdExterno } from "@/lib/leads/sales-os";
+import { PaginaInacessivel } from "@/lib/gerativo/buscar-pagina";
+import { criarLeadComFila, drenarFila, registrarAuditoriaComFila } from "@/lib/leads/fila";
+import { ID_EXTERNO, novoIdExterno } from "@/lib/leads/sales-os";
 import { RECURSOS } from "@/lib/gerativo/recursos";
 import { pareceRobo } from "@/lib/gerativo/robo";
 import { TERMO_VERSAO } from "@/lib/gerativo/termo";
@@ -42,6 +44,8 @@ const AVISOS = {
   chamadas: "You've used today's fresh generations. Here's the hand-written version.",
   teto: "The generator hit today's limit. Here's the hand-written version.",
   falha: "The generator stumbled, so here's the version we wrote by hand.",
+  credito: "The quick audit only runs when we have AI credit to spare. Here's what we'd look at on a call.",
+  pagina: "We couldn't open that page from here (it has to be a public https address). Here's what we'd look at on a call.",
   robo: "Automated clients get the hand-written version. Structured data for agents lives at /agents.json.",
 } as const;
 
@@ -50,7 +54,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ erro: "grande demais" }, { status: 413 });
   }
 
-  let corpo: { recurso?: unknown; termo?: unknown; entrada?: unknown };
+  let corpo: { recurso?: unknown; termo?: unknown; entrada?: unknown; lead?: unknown };
   try {
     const texto = await request.text();
     if (texto.length > MAIOR_CORPO) return NextResponse.json({ erro: "grande demais" }, { status: 413 });
@@ -73,18 +77,33 @@ export async function POST(request: NextRequest) {
   // ser congelada logo depois do return; falhou, o visitante não percebe.
   let lead: string | undefined;
   if (recurso.briefing && aviso !== AVISOS.pedidos && aviso !== AVISOS.robo) {
-    const idExterno = novoIdExterno();
-    const pagina = new URL(request.headers.get("referer") ?? "/", "https://x").pathname.slice(0, 80);
-    const criado = await criarLead({
-      idExterno,
-      origem: `site:${recurso.id}`,
-      criadoEm: new Date().toISOString(),
-      briefing: recurso.briefing(entrada),
-      escopo: resposta,
-      trafego: { pagina },
-    });
-    if (criado) lead = idExterno;
+    // ADR-040: a auditoria entra no card que a proposta já criou nesta aba, se houver.
+    const existente =
+      recurso.enriquecer && typeof corpo.lead === "string" && ID_EXTERNO.test(corpo.lead) ? corpo.lead : undefined;
+    if (existente) {
+      lead = existente;
+    } else {
+      const idExterno = novoIdExterno();
+      const pagina = new URL(request.headers.get("referer") ?? "/", "https://x").pathname.slice(0, 80);
+      const criado = await criarLeadComFila({
+        idExterno,
+        origem: `site:${recurso.id}`,
+        criadoEm: new Date().toISOString(),
+        briefing: recurso.briefing(entrada),
+        escopo: resposta,
+        trafego: { pagina },
+      });
+      if (criado) lead = idExterno;
+    }
+    // Só auditoria de verdade vai para o card; o texto escrito à mão não diz nada da página.
+    if (lead && recurso.enriquecer && origem !== "estatico") {
+      const { url } = entrada as { url: string };
+      await registrarAuditoriaComFila(lead, { tipo: "auditoria", em: new Date().toISOString(), url, resultado: resposta });
+    }
   }
+
+  // Pendência 47: o que ficou na fila (OS fora do ar) sai aos poucos, depois da resposta.
+  after(drenarFila);
 
   return NextResponse.json({ origem, ...(aviso ? { aviso } : {}), ...(lead ? { lead } : {}), ...resposta });
 }
@@ -100,6 +119,7 @@ async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string
   if (!ativo()) return estatico("desligado");
   // ADR-039 (ideia 8): robô e agente não gastam modelo nem cota de gente.
   if (pareceRobo(request.headers.get("user-agent"))) return estatico("robo");
+  if (recurso.exigeCredito && process.env.GERATIVO_AUDITORIA !== "1") return estatico("credito");
 
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
@@ -115,7 +135,16 @@ async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string
     const negadoChamada = await consumirChamada(visitante);
     if (negadoChamada) return estatico(negadoChamada);
 
-    const { sistema, usuario } = recurso.prompt(entrada);
+    let extra: string | undefined;
+    if (recurso.enriquecer) {
+      try {
+        extra = await recurso.enriquecer(entrada);
+      } catch (erro) {
+        if (erro instanceof PaginaInacessivel) return estatico("pagina");
+        throw erro;
+      }
+    }
+    const { sistema, usuario } = recurso.prompt(entrada, extra);
     const { resposta, modelo } = await gerar(
       { sistema, usuario, esquema: esquemaDeResposta(recurso.tipos, recurso.maxBlocos), nome: recurso.id },
       async () => (await consumirChamada(visitante)) === null,

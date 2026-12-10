@@ -122,6 +122,32 @@ const blocoCirculo = z.strictObject({
   oque: texto(220),
 });
 
+/**
+ * Ideia 15 — wireframe de site simples (institucional ou landing). Baixa fidelidade de
+ * propósito: caixas, rótulo da seção, título e uma linha. Nada de cor, nada de imagem.
+ */
+export const SECOES = [
+  "hero",
+  "prova",
+  "beneficios",
+  "como-funciona",
+  "servicos",
+  "sobre",
+  "depoimentos",
+  "faq",
+  "cta",
+  "contato",
+] as const;
+
+const blocoWireframe = z.strictObject({
+  tipo: z.literal("wireframe"),
+  pagina: texto(60),
+  secoes: z
+    .array(z.strictObject({ secao: z.enum(SECOES), titulo: texto(70), texto: texto(160) }))
+    .min(4)
+    .max(8),
+});
+
 export const BLOCOS = {
   titulo: blocoTitulo,
   texto: blocoTexto,
@@ -133,6 +159,7 @@ export const BLOCOS = {
   etapas: blocoEtapas,
   paleta: blocoPaleta,
   circulo: blocoCirculo,
+  wireframe: blocoWireframe,
 } as const;
 
 export type TipoDeBloco = keyof typeof BLOCOS;
@@ -147,7 +174,8 @@ export type Bloco =
   | z.infer<typeof blocoAcao>
   | z.infer<typeof blocoEtapas>
   | z.infer<typeof blocoPaleta>
-  | z.infer<typeof blocoCirculo>;
+  | z.infer<typeof blocoCirculo>
+  | z.infer<typeof blocoWireframe>;
 
 export type Destino = (typeof DESTINOS)[number];
 
