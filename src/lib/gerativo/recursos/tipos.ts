@@ -1,3 +1,5 @@
+import type { Briefing } from "@/lib/leads/sales-os";
+
 import type { Resposta, TipoDeBloco } from "../catalogo";
 
 /**
@@ -20,4 +22,10 @@ export type Recurso<E> = {
   ler(bruto: unknown): E | null;
   prompt(entrada: E): { sistema: string; usuario: string };
   estatico(entrada: E): Resposta;
+  /**
+   * Só nos recursos que viram card no Sales do OS (ideia 3, e a 7 depois). Devolve o
+   * briefing que vai para o card — as mesmas opções e o mesmo texto já limpo que foram
+   * para o modelo, nada além. Ausente = o recurso não cria lead.
+   */
+  briefing?(entrada: E): Briefing;
 };

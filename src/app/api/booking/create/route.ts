@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createBooking, getAvailableSlots } from "@/lib/booking";
 import { logAccess, upsertLead } from "@/lib/audit";
 import { checkRateLimit, classifyEmail } from "@/lib/rate-limit";
+import { registrarEvento } from "@/lib/leads/sales-os";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,8 @@ export async function POST(request: NextRequest) {
   let body: {
     start?: string; name?: string; email?: string;
     company?: string; notes?: string; timeZone?: string; website?: string;
+    /** `idExterno` do card da proposta-relâmpago, só quando a pessoa marcou "anexar" (ADR-037). */
+    lead?: string;
   };
   try {
     body = await request.json();
@@ -70,6 +73,18 @@ export async function POST(request: NextRequest) {
     await logAccess({
       action: "granted", email, caseSlug: "booking", ip, userAgent, reason: "call-booked",
     });
+
+    // ADR-037: a pessoa marcou "anexar o escopo". O card anônimo no Sales do OS ganha o
+    // contato e vai para "Conversa agendada". Falhou? A reunião já está marcada e o lead
+    // continua na Firestore de operação via upsertLead — o card só fica anônimo.
+    if (typeof body.lead === "string") {
+      await registrarEvento(body.lead, {
+        tipo: "agendou",
+        em: new Date().toISOString(),
+        contato: { nome: name.slice(0, 120), email, empresa: (body.company ?? "").trim().slice(0, 120) },
+        reuniao: start,
+      });
+    }
 
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

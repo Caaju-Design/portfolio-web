@@ -23,7 +23,7 @@ import type { Bloco, Destino } from "@/lib/gerativo/catalogo";
  */
 
 const ROTA: Readonly<Record<Destino, string>> = {
-  agendar: "/call",
+  agendar: "/call#agendar",
   strategy: "/services/strategy",
   design: "/services/design",
   evolution: "/services/evolution",

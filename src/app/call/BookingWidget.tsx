@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { useFocoAposAcao } from "@/lib/useFocoAposAcao";
+import { CHAVE_DO_LEAD } from "@/lib/gerativo/termo";
 
 type Slot = { start: string; end: string };
 type Step = "loading" | "picking" | "details" | "sending" | "done" | "error";
@@ -51,6 +52,16 @@ function NavArrow({
 
 export function BookingWidget() {
   const [step, setStep] = useState<Step>("loading");
+  // ADR-037: escopo da proposta-relâmpago já virou card anônimo no Sales do OS. Se existir,
+  // a pessoa escolhe anexar (padrão: sim) — o contato só vai para o card com o "sim".
+  const [lead, setLead] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setLead(sessionStorage.getItem(CHAVE_DO_LEAD));
+    } catch {
+      // sem storage, sem anexo
+    }
+  }, []);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
@@ -153,6 +164,7 @@ export function BookingWidget() {
           notes: data.get("notes"),
           website: data.get("website"),
           timeZone,
+          lead: lead && data.get("anexarEscopo") === "on" ? lead : undefined,
         }),
       }).then((r) => r.json().then((j) => ({ ok: r.ok, ...j })));
     } catch {
@@ -160,6 +172,11 @@ export function BookingWidget() {
     }
 
     if (res.ok) {
+      try {
+        sessionStorage.removeItem(CHAVE_DO_LEAD);
+      } catch {
+        // nada a limpar
+      }
       setResult({ meetLink: res.meetLink });
       setStep("done");
     } else {
@@ -368,6 +385,13 @@ export function BookingWidget() {
             <textarea id="notes" name="notes" rows={3}
               placeholder="A sentence or two is plenty." className={field} />
           </div>
+
+          {lead && (
+            <label className="flex items-start gap-3 text-sm text-muted">
+              <input type="checkbox" name="anexarEscopo" defaultChecked className="mt-1 accent-primary" />
+              Attach the quick scope you just drafted, so we start the call from it.
+            </label>
+          )}
 
           <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
             <label htmlFor="website">Website</label>

@@ -11,6 +11,7 @@ import {
   visitanteDe,
 } from "@/lib/gerativo/guardas";
 import { gerar } from "@/lib/gerativo/openrouter";
+import { criarLead, novoIdExterno } from "@/lib/leads/sales-os";
 import { RECURSOS } from "@/lib/gerativo/recursos";
 import { TERMO_VERSAO } from "@/lib/gerativo/termo";
 
@@ -19,8 +20,9 @@ export const runtime = "nodejs";
 /**
  * POST /api/gerativo — a única porta da experiência gerativa (ADR-036).
  *
- * Corpo: `{ recurso, termo, entrada }`. Resposta: `{ origem, blocos }`, onde `origem` diz
- * de onde veio — `modelo`, `cache` ou `estatico` — e `blocos` segue o catálogo do caaju-ui.
+ * Corpo: `{ recurso, termo, entrada }`. Resposta: `{ origem, blocos, aviso?, lead? }`, onde
+ * `origem` diz de onde veio — `modelo`, `cache` ou `estatico` —, `blocos` segue o catálogo
+ * do caaju-ui e `lead` é o `idExterno` do card criado no Sales do OS (só na proposta).
  *
  * 🔴 Sem o termo vigente aceito, 428 e nada acontece. O cliente mostra o termo antes; isto
  *    é a garantia do lado de cá, para quem chamar a rota direto.
@@ -40,9 +42,6 @@ const AVISOS = {
   teto: "The generator hit today's limit. Here's the hand-written version.",
   falha: "The generator stumbled, so here's the version we wrote by hand.",
 } as const;
-
-const estatico = (blocos: Resposta, aviso: keyof typeof AVISOS) =>
-  NextResponse.json({ origem: "estatico", aviso: AVISOS[aviso], ...blocos });
 
 export async function POST(request: NextRequest) {
   if (Number(request.headers.get("content-length") ?? "0") > MAIOR_CORPO) {
@@ -65,21 +64,52 @@ export async function POST(request: NextRequest) {
   const entrada = recurso.ler(corpo.entrada);
   if (entrada === null) return NextResponse.json({ erro: "entrada inválida" }, { status: 422 });
 
-  if (!ativo()) return estatico(recurso.estatico(entrada), "desligado");
+  const { resposta, origem, aviso } = await responder(request, recurso, entrada);
+
+  // ADR-037: o recurso que vira card no Sales do OS cria o lead AGORA, antes do clique em
+  // "agendar conversa". Esperamos a resposta (5s no máximo) porque a função da Vercel pode
+  // ser congelada logo depois do return; falhou, o visitante não percebe.
+  let lead: string | undefined;
+  if (recurso.briefing && aviso !== AVISOS.pedidos) {
+    const idExterno = novoIdExterno();
+    const pagina = new URL(request.headers.get("referer") ?? "/", "https://x").pathname.slice(0, 80);
+    const criado = await criarLead({
+      idExterno,
+      origem: `site:${recurso.id}`,
+      criadoEm: new Date().toISOString(),
+      briefing: recurso.briefing(entrada),
+      escopo: resposta,
+      trafego: { pagina },
+    });
+    if (criado) lead = idExterno;
+  }
+
+  return NextResponse.json({ origem, ...(aviso ? { aviso } : {}), ...(lead ? { lead } : {}), ...resposta });
+}
+
+type Saida = { resposta: Resposta; origem: "modelo" | "cache" | "estatico"; aviso?: string };
+
+async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string], entrada: never): Promise<Saida> {
+  const estatico = (motivo: keyof typeof AVISOS): Saida => ({
+    resposta: recurso.estatico(entrada),
+    origem: "estatico",
+    aviso: AVISOS[motivo],
+  });
+  if (!ativo()) return estatico("desligado");
 
   try {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
     const visitante = await visitanteDe(ip, request.headers.get("user-agent") ?? "");
 
     const negadoPedido = await consumirPedido(visitante);
-    if (negadoPedido) return estatico(recurso.estatico(entrada), negadoPedido);
+    if (negadoPedido) return estatico(negadoPedido);
 
     const chave = chaveDeCache(recurso.id, recurso.versao, entrada);
     const emCache = await lerCache(chave);
-    if (emCache) return NextResponse.json({ origem: "cache", ...emCache });
+    if (emCache) return { resposta: emCache, origem: "cache" };
 
     const negadoChamada = await consumirChamada(visitante);
-    if (negadoChamada) return estatico(recurso.estatico(entrada), negadoChamada);
+    if (negadoChamada) return estatico(negadoChamada);
 
     const { sistema, usuario } = recurso.prompt(entrada);
     const { resposta, modelo } = await gerar(
@@ -87,10 +117,10 @@ export async function POST(request: NextRequest) {
       async () => (await consumirChamada(visitante)) === null,
     );
     await gravarCache(chave, recurso.id, resposta, modelo);
-    return NextResponse.json({ origem: "modelo", ...resposta });
+    return { resposta, origem: "modelo" };
   } catch (erro) {
     // Só o nome: a mensagem pode trazer pedaço do prompt ou da resposta do provedor.
     console.error("[gerativo] falhou", (erro as Error)?.name ?? "desconhecido");
-    return estatico(recurso.estatico(entrada), "falha");
+    return estatico("falha");
   }
 }

@@ -100,9 +100,13 @@ const REGRAS = [
      */
     padrao: /from\s+["']@\/lib\/(?:firebase\/admin|rate-limit|trafego\/[\w-]+|audit|admin|cases|insights)["']/g,
     onde: (rel) =>
-      rel.startsWith("lib/gerativo/") || rel.startsWith("app/api/gerativo/") || rel.startsWith("components/gerativo/"),
+      rel.startsWith("lib/gerativo/") ||
+      rel.startsWith("app/api/gerativo/") ||
+      rel.startsWith("components/gerativo/") ||
+      // ADR-037: o adaptador do Sales do OS fala com o OS por HMAC e nada mais.
+      rel.startsWith("lib/leads/"),
     isento: () => false,
-    comoCorrigir: "usar dbGerativo() de @/lib/gerativo/firebase",
+    comoCorrigir: "usar dbGerativo() de @/lib/gerativo/firebase (ou nada, em lib/leads/)",
   },
   {
     id: "ADR-036",

@@ -101,6 +101,12 @@ const gerativoEmail = process.env.GERATIVO_FIREBASE_CLIENT_EMAIL;
 if (gerativoEmail && gerativoEmail === process.env.FIREBASE_CLIENT_EMAIL) {
   bad("GERATIVO_FIREBASE_CLIENT_EMAIL é a MESMA conta de serviço da operação — crie uma só para o gerativo");
 }
+process.env.SALES_LEADS_SEGREDO
+  ? ok("SALES_LEADS_SEGREDO — definida (lead da proposta vai para o Sales do OS, ADR-037)")
+  : warn("SALES_LEADS_SEGREDO — ausente (a proposta não cria card no Sales do OS)");
+if (process.env.SALES_LEADS_SEGREDO && process.env.SALES_LEADS_SEGREDO === process.env.REVALIDAR_SEGREDO) {
+  bad("SALES_LEADS_SEGREDO igual ao REVALIDAR_SEGREDO — cada integração tem o seu (ADR-037)");
+}
 if (process.env.NEXT_PUBLIC_OPENROUTER_API_KEY) {
   bad("NEXT_PUBLIC_OPENROUTER_API_KEY existe — a chave iria para o navegador. Apague e use OPENROUTER_API_KEY");
 }

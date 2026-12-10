@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { Section } from "@/components/ui/Section";
 import { BookingWidget } from "./BookingWidget";
+import { Proposta } from "@/components/gerativo/Proposta";
+import { SectionHeader } from "@/components/ui/Section";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,6 +22,7 @@ const agenda = [
 
 export default function CallPage() {
   return (
+    <>
     <Section spacing="loose">
       <div className="grid gap-16 lg:grid-cols-[1fr_1.2fr]">
         <div className="min-w-0">
@@ -50,9 +53,25 @@ export default function CallPage() {
           </p>
         </div>
 
-        <BookingWidget />
+        <div id="agendar" className="min-w-0 scroll-mt-28">
+          <BookingWidget />
+        </div>
 
       </div>
     </Section>
+
+    {/* ADR-037: a proposta-relâmpago. O escopo vira card anônimo no Sales do OS antes do
+        clique em agendar; o botão do escopo sobe para o #agendar desta mesma página. */}
+    <Section spacing="tight" id="scope" className="border-t border-border bg-surface">
+      <SectionHeader
+        eyebrow="Not ready to book?"
+        title="Get a quick scope first"
+        description="Tell us what you need and we'll sketch how we'd approach it. No prices, no timelines: just a starting point for the conversation."
+      />
+      <div className="mt-12">
+        <Proposta />
+      </div>
+    </Section>
+    </>
   );
 }

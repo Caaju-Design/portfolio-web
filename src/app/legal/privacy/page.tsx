@@ -48,6 +48,7 @@ const sections: { title: string; id?: string; body: string[] }[] = [
       "Google Cloud and Firebase host the data (United States region) and Vercel serves the site.",
       "Google Calendar receives your booking details so the invitation can be sent.",
       "A private automation service receives access notifications so I know when to follow up.",
+      "Caáju's internal sales system receives the quick-scope leads described above, and your booking details when you choose to attach them.",
       "I do not sell personal data, and I do not share it for anyone else's marketing.",
     ],
   },
@@ -59,7 +60,8 @@ const sections: { title: string; id?: string; body: string[] }[] = [
       "Some sections of the site can be generated for you by an AI model. They only run after you read and accept a short notice, and nothing is sent before that.",
       "What you choose and type there is sent to OpenRouter, which routes it to a free model run by another provider. Free models may store your input and use it to train future models, so please don't type personal or confidential information. Obvious contact details (emails, phone numbers, ID numbers, links) are removed before sending.",
       "The generated answer is cached anonymously for up to 30 days in a database kept separate from the one that holds leads and access records, so the same question isn't paid for twice. To limit abuse, a one-way hash of your IP address and browser, with a salt that changes daily, is kept for two days.",
-      "None of this is linked to your name or email. Legal basis: your consent, which you can withdraw by clearing this site's data in your browser.",
+      "When you ask for a quick scope, your answers and the generated scope (never your contact details) are saved as an anonymous lead in Caáju's internal sales system, in a database kept separate from everything else. If you then book a call and leave the attach option on, your name, email, company and the meeting time are added to that same lead.",
+      "Apart from that, none of this is linked to your name or email. Legal basis: your consent, which you can withdraw by clearing this site's data in your browser or by writing to us.",
     ],
   },
   {

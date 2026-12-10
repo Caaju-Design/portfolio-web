@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Aviso, Botao, DialogoDeConfirmacao, Esqueleto } from "@caaju-design/caaju-ui-react";
 
 import type { Bloco } from "@/lib/gerativo/catalogo";
-import { CHAVE_DO_TERMO, TERMO_VERSAO, termo } from "@/lib/gerativo/termo";
+import { CHAVE_DO_LEAD, CHAVE_DO_TERMO, TERMO_VERSAO, termo } from "@/lib/gerativo/termo";
 import { Renderizador } from "./Renderizador";
 
 /**
@@ -69,7 +69,16 @@ export function BlocoGerativo({
         return;
       }
       if (!r.ok) throw new Error(String(r.status));
-      const corpo = (await r.json()) as { blocos: Bloco[]; origem: string; aviso?: string };
+      const corpo = (await r.json()) as { blocos: Bloco[]; origem: string; aviso?: string; lead?: string };
+      // ADR-037: o card do lead já existe no Sales do OS. O `/call` lê isto para oferecer
+      // anexar o escopo à reunião. Aba fechou, sumiu — é sessionStorage de propósito.
+      if (corpo.lead) {
+        try {
+          sessionStorage.setItem(CHAVE_DO_LEAD, corpo.lead);
+        } catch {
+          // Sem storage o card continua anônimo no Sales. Nada quebra.
+        }
+      }
       setEstado({ fase: "pronto", blocos: corpo.blocos, origem: corpo.origem, aviso: corpo.aviso });
     } catch {
       setEstado({ fase: "erro", mensagem: "Something went wrong on our side. Try again in a moment." });
