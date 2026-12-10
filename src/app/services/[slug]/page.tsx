@@ -6,6 +6,8 @@ import { DisciplineCards } from "@/components/sections/DisciplineCards";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Section, SectionHeader } from "@/components/ui/Section";
+import { PersonaNaFrente } from "@/components/gerativo/PersonaNaFrente";
+import { Simulador } from "@/components/gerativo/Simulador";
 import { disciplines, getDiscipline } from "@/content/disciplines";
 import { tiers } from "@/content/services";
 import { type CaseSummary, listCases } from "@/lib/cases";
@@ -103,6 +105,32 @@ export default async function DisciplinePage({ params }: Props) {
           </div>
         </div>
       </Section>
+
+      {/* ADR-038, ideia 2: a frente lida por quem chega. */}
+      <Section spacing="tight" id="for-you">
+        <SectionHeader
+          eyebrow="For you"
+          title={`${d.name}, from where you sit`}
+          description="Pick what describes you and we'll show what this front changes in your day."
+        />
+        <div className="mt-12">
+          <PersonaNaFrente frente={d.slug} />
+        </div>
+      </Section>
+
+      {/* ADR-038, ideia 10: só na frente de Design, onde mora o Design System. */}
+      {d.slug === "design" && (
+        <Section spacing="tight" id="sketch" className="border-y border-border bg-surface">
+          <SectionHeader
+            eyebrow="Try it"
+            title="Sketch a design system in three words"
+            description="Give us three words for your brand and we'll sketch a palette and a type pairing. A taste of what Portinari does properly."
+          />
+          <div className="mt-12">
+            <Simulador />
+          </div>
+        </Section>
+      )}
 
       <Section spacing="tight">
         <SectionHeader

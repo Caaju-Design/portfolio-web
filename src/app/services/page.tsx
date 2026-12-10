@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DisciplineCards } from "@/components/sections/DisciplineCards";
 import { Comparador } from "@/components/gerativo/Comparador";
+import { FaqGerativo } from "@/components/gerativo/FaqGerativo";
+import { Roadmap } from "@/components/gerativo/Roadmap";
 import { Section, SectionHeader } from "@/components/ui/Section";
 import { disciplines, stages } from "@/content/disciplines";
 import { tiers } from "@/content/services";
+import { faqs } from "@/content/faqs";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -16,28 +19,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/services" },
 };
 
-const faqs = [
-  {
-    q: "How do you price?",
-    a: "Fixed for sprints and projects, monthly for partnerships. We'd rather quote after understanding what you actually need than anchor you to a number that fits someone else's problem. You'll have it in writing within a day of the call.",
-  },
-  {
-    q: "How many clients do you take at once?",
-    a: "Few, on purpose. We're selective: we take on work where design is treated as an investment, so every client gets senior attention, not a slot in a queue.",
-  },
-  {
-    q: "What if it isn't working?",
-    a: "Partnerships are monthly, with 30 days' notice and a no-penalty exit in the first two weeks. You shouldn't need a lawyer to stop working with us.",
-  },
-  {
-    q: "Do you work with my timezone?",
-    a: "We're in Rio de Janeiro, UTC−3. Six hours of real overlap with New York, five with London. Not a handover window — actual shared working hours.",
-  },
-  {
-    q: "Do you build the product?",
-    a: "No, and that's on purpose. Engineering stays with your team or with technology partners we connect you with. What we own is simplicity: we design it, document it in Portinari, follow the build and measure it, in usability tests before launch and in real usage after.",
-  },
-];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -79,6 +60,13 @@ export default function ServicesPage() {
             </li>
           ))}
         </ol>
+        {/* ADR-038, ideia 13: as seis etapas lidas para o caso do visitante. */}
+        <div className="mt-16 border-t border-border pt-12">
+          <h3 className="text-h3">Where are you on this road?</h3>
+          <div className="mt-8">
+            <Roadmap />
+          </div>
+        </div>
       </Section>
 
       <Section spacing="tight">
@@ -160,6 +148,10 @@ export default function ServicesPage() {
             </div>
           ))}
         </dl>
+        {/* ADR-038, ideia 9: a pergunta que não está na lista. */}
+        <div className="mt-12">
+          <FaqGerativo />
+        </div>
       </Section>
 
       <script

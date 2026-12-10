@@ -1,9 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Aviso, Botao, Cartao, Etiqueta, Indicador, Titulo } from "@caaju-design/caaju-ui-react";
+import {
+  Aviso,
+  BolinhasDeProgresso,
+  Botao,
+  Cartao,
+  Etiqueta,
+  Indicador,
+  Titulo,
+} from "@caaju-design/caaju-ui-react";
 
 import type { Bloco, Destino } from "@/lib/gerativo/catalogo";
+import { ETAPAS_EM_ORDEM, Paleta } from "./Paleta";
 
 /**
  * Desenha a resposta do modelo SÓ com componentes do caaju-ui (ADR-036, pedido da Manu).
@@ -100,6 +109,31 @@ function UmBloco({ bloco }: { bloco: Bloco }) {
           </Botao>
         </div>
       );
+
+    case "etapas": {
+      const indice = ETAPAS_EM_ORDEM.indexOf(bloco.atual);
+      return (
+        <div className="grid gap-4">
+          <BolinhasDeProgresso feitos={indice} total={ETAPAS_EM_ORDEM.length} rotulo={`You're at stage ${indice + 1} of 6: ${bloco.atual}`} />
+          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {bloco.itens.map((item) => (
+              <li key={item.etapa}>
+                <Cartao
+                  titulo={`${ETAPAS_EM_ORDEM.indexOf(item.etapa) + 1}. ${item.etapa}`}
+                  tom={item.etapa === bloco.atual ? "destaque" : "secundario"}
+                  acoes={item.etapa === bloco.atual ? <Etiqueta>You are here</Etiqueta> : undefined}
+                >
+                  <p>{item.texto}</p>
+                </Cartao>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
+
+    case "paleta":
+      return <Paleta bloco={bloco} />;
 
     default:
       return null;

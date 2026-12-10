@@ -65,3 +65,37 @@ test("catálogo: limita o tamanho dos textos", () => {
   const longo = comparador.safeParse({ blocos: [{ tipo: "titulo", texto: "x".repeat(91) }] });
   assert.equal(longo.success, false);
 });
+
+const simulador = esquemaDeResposta(["titulo", "paleta", "texto", "acao"], 4);
+const paletaBase = {
+  tipo: "paleta",
+  nome: "Calm",
+  fonteTitulo: "geometrica",
+  fonteTexto: "humanista",
+  porque: "Because.",
+  cores: [
+    { papel: "fundo", nome: "Paper", hex: "#f7f6f2" },
+    { papel: "texto", nome: "Ink", hex: "#1c1c22" },
+    { papel: "primaria", nome: "Teal", hex: "#0f5c63" },
+    { papel: "apoio", nome: "Stone", hex: "#8a8778" },
+  ],
+};
+
+test("paleta: aceita #rrggbb e recusa qualquer outra coisa no lugar da cor", () => {
+  assert.equal(simulador.safeParse({ blocos: [paletaBase] }).success, true);
+  for (const hex of ["red", "#fff", "#12345g", "#123456; background:url(x)", "rgb(0,0,0)"]) {
+    const cores = paletaBase.cores.map((c, i) => (i === 0 ? { ...c, hex } : c));
+    assert.equal(simulador.safeParse({ blocos: [{ ...paletaBase, cores }] }).success, false, hex);
+  }
+});
+
+test("paleta: fonte só da lista fechada (nada de baixar fonte de terceiro)", () => {
+  assert.equal(simulador.safeParse({ blocos: [{ ...paletaBase, fonteTitulo: "Comic Sans" }] }).success, false);
+});
+
+test("etapas: só as seis do método", () => {
+  const roadmap = esquemaDeResposta(["etapas"], 2);
+  const ok = { tipo: "etapas", atual: "Discover", itens: ["Discover", "Structure", "Design"].map((etapa) => ({ etapa, texto: "x" })) };
+  assert.equal(roadmap.safeParse({ blocos: [ok] }).success, true);
+  assert.equal(roadmap.safeParse({ blocos: [{ ...ok, atual: "Launch" }] }).success, false);
+});

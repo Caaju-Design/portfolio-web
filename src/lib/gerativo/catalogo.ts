@@ -71,6 +71,46 @@ const blocoAcao = z.strictObject({
   rotulo: texto(40),
 });
 
+/** As seis etapas do método (plataforma estratégica v1.0, `content/disciplines.ts`). */
+export const ETAPAS = ["Investigate", "Discover", "Structure", "Design", "Enable", "Evolve"] as const;
+
+/**
+ * Ideia 13 — o roadmap das seis etapas lido para o caso do visitante. `atual` é onde ele
+ * está hoje; cada item diz o que aquela etapa significaria para ele.
+ */
+const blocoEtapas = z.strictObject({
+  tipo: z.literal("etapas"),
+  atual: z.enum(ETAPAS),
+  itens: z.array(z.strictObject({ etapa: z.enum(ETAPAS), texto: texto(200) })).min(3).max(6),
+});
+
+/**
+ * Ideia 10 — simulador de Design System. A paleta é DADO do visitante, não cor do site:
+ * por isso aqui hex é permitido, e só no formato `#rrggbb` (a regex fecha a porta para
+ * qualquer outra coisa entrar num `style`). Fonte é uma lista fechada de famílias que o
+ * navegador já tem — nada de baixar fonte de terceiro (CSP, peso, privacidade).
+ */
+export const PAPEIS_DE_COR = ["fundo", "texto", "primaria", "secundaria", "destaque", "apoio"] as const;
+export const FAMILIAS = ["geometrica", "humanista", "grotesca", "serifada", "slab", "mono"] as const;
+
+const blocoPaleta = z.strictObject({
+  tipo: z.literal("paleta"),
+  nome: texto(40),
+  cores: z
+    .array(
+      z.strictObject({
+        papel: z.enum(PAPEIS_DE_COR),
+        nome: texto(24),
+        hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+      }),
+    )
+    .min(4)
+    .max(6),
+  fonteTitulo: z.enum(FAMILIAS),
+  fonteTexto: z.enum(FAMILIAS),
+  porque: texto(300),
+});
+
 export const BLOCOS = {
   titulo: blocoTitulo,
   texto: blocoTexto,
@@ -79,6 +119,8 @@ export const BLOCOS = {
   indicadores: blocoIndicadores,
   aviso: blocoAviso,
   acao: blocoAcao,
+  etapas: blocoEtapas,
+  paleta: blocoPaleta,
 } as const;
 
 export type TipoDeBloco = keyof typeof BLOCOS;
@@ -90,7 +132,9 @@ export type Bloco =
   | z.infer<typeof blocoComparativo>
   | z.infer<typeof blocoIndicadores>
   | z.infer<typeof blocoAviso>
-  | z.infer<typeof blocoAcao>;
+  | z.infer<typeof blocoAcao>
+  | z.infer<typeof blocoEtapas>
+  | z.infer<typeof blocoPaleta>;
 
 export type Destino = (typeof DESTINOS)[number];
 
