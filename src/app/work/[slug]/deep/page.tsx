@@ -116,7 +116,7 @@ export default async function DeepCasePage({
           <SectionHeader
             eyebrow="Your turn"
             title="What would this look like in your sector?"
-            description="Pick your sector. We only send the public summary of this case to the AI model, never the confidential material."
+            description="Pick your sector. We only send the public summary of this case to the AI model, never the private material on this page."
           />
           <div className="mt-10">
             <CasoNoSeuSetor
