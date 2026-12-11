@@ -170,6 +170,13 @@ test("ssrf: endereço privado, local, metadados e mapeado são barrados", () => 
   for (const ip of ["2002:a00:1::1", "2001:0:4136:e378::1", "2001::1"]) assert.ok(enderecoProibido(ip), ip);
 });
 
+test("ssrf: a auditoria não aponta para a infra da Caáju (ADR-041)", () => {
+  for (const u of ["https://os.caaju.com.br/sales/api/leads", "https://n8n.caaju.com.br/webhook", "https://caaju.com.br/"]) {
+    assert.equal(urlAceita(u), null, u);
+  }
+  assert.ok(urlAceita("https://cliente.com.br/") !== null);
+});
+
 test("extrair: lê texto, ignora script e limpa contato", () => {
   const l = extrair(`<html lang="pt-BR"><head><title>Clínica &amp; Cia</title>
     <meta name="description" content="Fale: contato@clinica.com">
