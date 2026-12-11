@@ -60,6 +60,8 @@ export function enderecoProibido(endereco: string): boolean {
       /^ff/.test(a) ||             // multicast
       a.startsWith("64:ff9b:") ||  // NAT64 pode apontar para privado
       a.startsWith("2001:db8:") || // documentação
+      a.startsWith("2002:") ||     // 6to4: carrega um IPv4 dentro (ADR-041)
+      /^2001:0?:/.test(a) ||       // Teredo: idem
       a.startsWith("::ffff:")      // IPv4 mapeado em outro formato: na dúvida, não
     );
   }

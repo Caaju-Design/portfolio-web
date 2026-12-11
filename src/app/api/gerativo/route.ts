@@ -5,11 +5,13 @@ import {
   ativo,
   chaveDeCache,
   consumirChamada,
+  consumirLead,
   consumirPedido,
   gravarCache,
+  identidadesDe,
   lerCache,
-  visitanteDe,
 } from "@/lib/gerativo/guardas";
+import { limparSaida } from "@/lib/gerativo/saida";
 import { gerar } from "@/lib/gerativo/openrouter";
 import { PaginaInacessivel } from "@/lib/gerativo/buscar-pagina";
 import { criarLeadComFila, drenarFila, registrarAuditoriaComFila } from "@/lib/leads/fila";
@@ -49,7 +51,28 @@ const AVISOS = {
   robo: "Automated clients get the hand-written version. Structured data for agents lives at /agents.json.",
 } as const;
 
+/**
+ * ADR-041: só o próprio site chama esta rota pelo navegador. Navegador moderno manda
+ * `Sec-Fetch-Site`; outro site embutindo um `fetch`/formulário para cá gastaria a cota do
+ * visitante dele (e criaria card no Sales em nome dele). Cliente sem navegador não manda o
+ * cabeçalho e cai nas cotas normais.
+ */
+function deOutroSite(request: NextRequest): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return true;
+  const origem = request.headers.get("origin");
+  if (!origem) return false;
+  try {
+    return new URL(origem).host !== request.nextUrl.host;
+  } catch {
+    return true;
+  }
+}
+
+const ipDe = (request: NextRequest) => request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+
 export async function POST(request: NextRequest) {
+  if (deOutroSite(request)) return NextResponse.json({ erro: "origem" }, { status: 403 });
   if (Number(request.headers.get("content-length") ?? "0") > MAIOR_CORPO) {
     return NextResponse.json({ erro: "grande demais" }, { status: 413 });
   }
@@ -82,9 +105,9 @@ export async function POST(request: NextRequest) {
       recurso.enriquecer && typeof corpo.lead === "string" && ID_EXTERNO.test(corpo.lead) ? corpo.lead : undefined;
     if (existente) {
       lead = existente;
-    } else {
+    } else if (await consumirLead(ipDe(request))) {
       const idExterno = novoIdExterno();
-      const pagina = new URL(request.headers.get("referer") ?? "/", "https://x").pathname.slice(0, 80);
+      const pagina = paginaDe(request.headers.get("referer"));
       const criado = await criarLeadComFila({
         idExterno,
         origem: `site:${recurso.id}`,
@@ -122,15 +145,15 @@ async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string
   if (recurso.exigeCredito && process.env.GERATIVO_AUDITORIA !== "1") return estatico("credito");
 
   try {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
-    const visitante = await visitanteDe(ip, request.headers.get("user-agent") ?? "");
+    const { visitante, rede } = await identidadesDe(ipDe(request), request.headers.get("user-agent") ?? "");
 
-    const negadoPedido = await consumirPedido(visitante);
+    const negadoPedido = await consumirPedido(visitante, rede);
     if (negadoPedido) return estatico(negadoPedido);
 
     const chave = chaveDeCache(recurso.id, recurso.versao, entrada);
     const emCache = await lerCache(chave);
-    if (emCache) return { resposta: emCache, origem: "cache" };
+    // ADR-041: o cache também passa pela limpeza (o que foi gravado antes dela, inclusive).
+    if (emCache) return { resposta: seguro(recurso, emCache), origem: "cache" };
 
     const negadoChamada = await consumirChamada(visitante);
     if (negadoChamada) return estatico(negadoChamada);
@@ -149,11 +172,29 @@ async function responder(request: NextRequest, recurso: (typeof RECURSOS)[string
       { sistema, usuario, esquema: esquemaDeResposta(recurso.tipos, recurso.maxBlocos), nome: recurso.id },
       async () => (await consumirChamada(visitante)) === null,
     );
-    await gravarCache(chave, recurso.id, resposta, modelo);
-    return { resposta, origem: "modelo" };
+    const limpa = seguro(recurso, resposta);
+    await gravarCache(chave, recurso.id, limpa, modelo);
+    return { resposta: limpa, origem: "modelo" };
   } catch (erro) {
     // Só o nome: a mensagem pode trazer pedaço do prompt ou da resposta do provedor.
     console.error("[gerativo] falhou", (erro as Error)?.name ?? "desconhecido");
     return estatico("falha");
+  }
+}
+
+/**
+ * ADR-041: tira link, e-mail, telefone e documento do TEXTO gerado e revalida contra o
+ * catálogo do recurso (a troca pode mudar tamanho). Não passou? Lança, e vira estático.
+ */
+function seguro(recurso: (typeof RECURSOS)[string], resposta: Resposta): Resposta {
+  return esquemaDeResposta(recurso.tipos, recurso.maxBlocos).parse(limparSaida(resposta)) as Resposta;
+}
+
+/** Só o caminho, curto. Referer malformado (é cabeçalho do cliente) não pode derrubar a rota. */
+function paginaDe(referer: string | null): string {
+  try {
+    return new URL(referer ?? "/", "https://x").pathname.slice(0, 80);
+  } catch {
+    return "/";
   }
 }

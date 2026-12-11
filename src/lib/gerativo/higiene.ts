@@ -22,9 +22,14 @@ const SUBSTITUICOES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\d[\d\s.-]{7,}\d/g, "[número]"],
 ];
 
+/** Só as trocas (contato, documento, link), sem cortar nem juntar espaço. */
+export function semContato(texto: string): string {
+  let saida = texto.normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, " ");
+  for (const [padrao, troca] of SUBSTITUICOES) saida = saida.replace(padrao, troca);
+  return saida;
+}
+
 export function limparTexto(entrada: unknown, limite: number): string {
   if (typeof entrada !== "string") return "";
-  let texto = entrada.normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, " ");
-  for (const [padrao, troca] of SUBSTITUICOES) texto = texto.replace(padrao, troca);
-  return texto.replace(/\s+/g, " ").trim().slice(0, limite);
+  return semContato(entrada).replace(/\s+/g, " ").trim().slice(0, limite);
 }

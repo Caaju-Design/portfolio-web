@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { esquemaDeResposta } from "./catalogo.ts";
 import { limparTexto } from "./higiene.ts";
+import { limparSaida } from "./saida.ts";
 import { origemDe } from "./origem.ts";
 import { enderecoProibido, urlAceita } from "./url-segura.ts";
 import { extrair } from "./extrair.ts";
@@ -165,6 +166,8 @@ test("ssrf: endereço privado, local, metadados e mapeado são barrados", () => 
     assert.ok(enderecoProibido(ip), ip);
   }
   for (const ip of ["8.8.8.8", "104.16.1.1", "2606:4700::1111"]) assert.ok(!enderecoProibido(ip), ip);
+  // ADR-041: 6to4 e Teredo carregam IPv4 dentro.
+  for (const ip of ["2002:a00:1::1", "2001:0:4136:e378::1", "2001::1"]) assert.ok(enderecoProibido(ip), ip);
 });
 
 test("extrair: lê texto, ignora script e limpa contato", () => {
@@ -190,4 +193,20 @@ test("wireframe: seções só da lista, de 4 a 8", () => {
   assert.ok(e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq", "cta"].map(s) }] }).success);
   assert.ok(!e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq"].map(s) }] }).success);
   assert.ok(!e.safeParse({ blocos: [{ tipo: "wireframe", pagina: "Home", secoes: ["hero", "prova", "faq", "iframe"].map(s) }] }).success);
+});
+
+test("saída: o modelo não consegue escrever contato nem link (ADR-041)", () => {
+  const sujo = {
+    blocos: [
+      { tipo: "texto", texto: "Write to us at golpe@exemplo.com or https://exemplo.com/pix, call +55 21 99876-5432." },
+      { tipo: "paleta", nome: "x", cores: [{ papel: "fundo", nome: "Ink", hex: "#101014" }], fonteTitulo: "mono", fonteTexto: "mono", porque: "ok" },
+      { tipo: "acao", destino: "agendar", rotulo: "Book" },
+    ],
+  };
+  const limpo = limparSaida(sujo);
+  const texto = (limpo.blocos[0] as { texto: string }).texto;
+  for (const vazado of ["golpe@", "https://", "99876"]) assert.ok(!texto.includes(vazado), `vazou ${vazado}: ${texto}`);
+  assert.equal((limpo.blocos[1] as { cores: { hex: string }[] }).cores[0].hex, "#101014");
+  assert.equal((limpo.blocos[2] as { destino: string }).destino, "agendar");
+  assert.notEqual(limpo, sujo, "não muta a entrada");
 });

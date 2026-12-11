@@ -28,6 +28,11 @@ export class PaginaInacessivel extends Error {
 }
 
 const TEMPO_MS = 5_000;
+/**
+ * ADR-041: o `timeout` do `https.request` é de OCIOSIDADE — um servidor que pinga um byte a
+ * cada 4 s seguraria a função por minutos. Este é o teto do pedido inteiro.
+ */
+const TEMPO_TOTAL_MS = 8_000;
 const MAX_BYTES = 512 * 1024;
 const MAX_SALTOS = 2;
 
@@ -85,6 +90,8 @@ function umaVez(url: URL): Promise<{ status: number; local?: string; html?: stri
       },
     );
     req.on("timeout", () => req.destroy(new PaginaInacessivel("tempo")));
+    const prazo = setTimeout(() => req.destroy(new PaginaInacessivel("tempo total")), TEMPO_TOTAL_MS);
+    req.on("close", () => clearTimeout(prazo));
     req.on("error", (e) => rejeitar(e instanceof PaginaInacessivel ? e : new PaginaInacessivel("conexão")));
     req.end();
   });

@@ -49,17 +49,30 @@ export function chaveDeCache(recurso: string, versao: string, entrada: unknown):
  * (ADR-033), mas com sal PRÓPRIO no banco gerativo: os dois hashes não se cruzam.
  */
 export async function visitanteDe(ip: string, userAgent: string, agora = new Date()): Promise<string> {
+  return sha256(await salDoDia(agora), ip, userAgent);
+}
+
+/**
+ * ADR-041: a REDE é o mesmo hash sem o user-agent. Trocar de user-agent a cada pedido cria
+ * um "visitante" novo e fura a cota dele; a cota da rede não deixa. Fica bem acima da cota
+ * de visitante, para não pegar escritório ou 4G que divide IP.
+ */
+export async function identidadesDe(ip: string, userAgent: string, agora = new Date()) {
+  const sal = await salDoDia(agora);
+  return { visitante: sha256(sal, ip, userAgent), rede: sha256(sal, "rede", ip) };
+}
+
+async function salDoDia(agora: Date): Promise<string> {
   const db = dbGerativo();
   const dia = diaDe(agora);
   const ref = db.collection("sal").doc(dia);
-  const sal = await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const atual = (await tx.get(ref)).data()?.sal as string | undefined;
     if (atual) return atual;
     const novo = randomBytes(32).toString("hex");
     tx.create(ref, { sal: novo, deleteAfter: new Date(agora.getTime() + VIDA_DO_EFEMERO_MS) });
     return novo;
   });
-  return sha256(sal, ip, userAgent);
 }
 
 export type Negado = "pedidos" | "chamadas" | "teto" | "falha";
@@ -89,11 +102,38 @@ async function consumir(
   }
 }
 
-export function consumirPedido(visitante: string, agora = new Date()) {
+export function consumirPedido(visitante: string, rede: string, agora = new Date()) {
+  const dia = diaDe(agora);
   return consumir(
-    [{ colecao: "pedidos", id: `${diaDe(agora)}_${visitante}`, limite: numero("GERATIVO_PEDIDOS_POR_VISITANTE", 20), motivo: "pedidos" }],
+    [
+      { colecao: "pedidos", id: `${dia}_${visitante}`, limite: numero("GERATIVO_PEDIDOS_POR_VISITANTE", 20), motivo: "pedidos" },
+      { colecao: "pedidos", id: `${dia}_rede_${rede}`, limite: numero("GERATIVO_PEDIDOS_POR_REDE", 80), motivo: "pedidos" },
+    ],
     agora,
   );
+}
+
+/**
+ * ADR-041: card no Sales do OS tem cota PRÓPRIA, que vale com o gerador ligado ou desligado
+ * (com ele desligado não passava por cota nenhuma). Por rede e no site inteiro: sem isto,
+ * um script enche o funil da Manu de card falso. Sem banco gerativo, não cria (fail closed).
+ */
+export async function consumirLead(ip: string, agora = new Date()): Promise<boolean> {
+  if (!configurado()) return false;
+  try {
+    const { rede } = await identidadesDe(ip, "", agora);
+    const dia = diaDe(agora);
+    const negado = await consumir(
+      [
+        { colecao: "leads", id: `${dia}_${rede}`, limite: numero("GERATIVO_LEADS_POR_REDE", 3), motivo: "pedidos" },
+        { colecao: "leads", id: dia, limite: numero("GERATIVO_LEADS_POR_DIA", 30), motivo: "teto" },
+      ],
+      agora,
+    );
+    return negado === null;
+  } catch {
+    return false;
+  }
 }
 
 export function consumirChamada(visitante: string, agora = new Date()) {
