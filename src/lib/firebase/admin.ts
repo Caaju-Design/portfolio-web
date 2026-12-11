@@ -10,9 +10,18 @@ import { getFirestore } from "firebase-admin/firestore";
  * puxar este módulo em Client Component. É a primeira linha de defesa
  * contra vazamento acidental de credencial.
  */
+/**
+ * App PADRÃO da operação. Buscado pelo nome `"[DEFAULT]"`, nunca por `getApps()[0]`
+ * (ADR-041, pendência 68): o `firebase-admin` guarda os apps num registro global por
+ * processo, e a rota gerativa cria um app NOMEADO `"gerativo"` (`lib/gerativo/firebase.ts`).
+ * Numa instância fria cujo primeiro request fosse `/api/gerativo`, o app gerativo seria o
+ * índice 0, e a operação passaria a usar o projeto/credencial errados — login quebrado no
+ * melhor caso, dado de operação caindo no projeto gerativo no pior. Pelo nome, cada lado
+ * sempre pega o seu.
+ */
 function getAdminApp(): App {
-  const existing = getApps();
-  if (existing.length > 0) return existing[0];
+  const padrao = getApps().find((a) => a.name === "[DEFAULT]");
+  if (padrao) return padrao;
 
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
