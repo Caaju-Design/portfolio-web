@@ -72,12 +72,11 @@ export async function POST(request: NextRequest) {
       name,
       email,
       company: company || undefined,
-      notes: notes || undefined,
       visitorTimeZone: timeZone || undefined,
     });
 
     await upsertLead({
-      email, company: company || undefined, caseSlug: "booking", ip, userAgent,
+      email, company: company || undefined, notes: notes || undefined, caseSlug: "booking", ip, userAgent,
     });
     await logAccess({
       action: "granted", email, caseSlug: "booking", ip, userAgent, reason: "call-booked",

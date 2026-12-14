@@ -230,14 +230,15 @@ export async function createBooking(input: {
   name: string;
   email: string;
   company?: string;
-  notes?: string;
   visitorTimeZone?: string;
 }): Promise<{ htmlLink?: string; meetLink?: string }> {
   const start = new Date(input.startIso);
   const end = new Date(start.getTime() + bookingConfig.durationMinutes * 60_000);
 
   // ADR-042: a descrição do Google Agenda interpreta HTML e o convite sai por e-mail da
-  // conta da Caáju. Tudo que veio do visitante entra ESCAPADO: `<a href>` vira texto.
+  // conta da Caáju para um endereço que NINGUÉM verificou. Tudo que veio do visitante entra
+  // ESCAPADO, e as notas (texto livre) NÃO entram: ficam no lead do Firestore (decisão da
+  // Manu, 14/12). Sem texto livre no convite, ele não serve de isca de phishing.
   const description = [
     "Booked from caaju.com.br",
     "",
@@ -245,7 +246,6 @@ export async function createBooking(input: {
     `Email: ${escaparHtml(input.email)}`,
     input.company ? `Company: ${escaparHtml(input.company)}` : null,
     input.visitorTimeZone ? `Timezone: ${escaparHtml(input.visitorTimeZone)}` : null,
-    input.notes ? `\nNotes:\n${escaparHtml(input.notes)}` : null,
   ]
     .filter(Boolean)
     .join("\n");

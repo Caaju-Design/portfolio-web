@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
-import { linhaDeVisitante } from "@/lib/texto-de-visitante";
+import { blocoDeVisitante, linhaDeVisitante } from "@/lib/texto-de-visitante";
 
 /**
  * Audit log + push para o n8n.
@@ -94,6 +94,8 @@ export async function upsertLead(input: {
   email: string;
   company?: string;
   jobTitle?: string;
+  /** Notas do agendamento (ADR-042): saíram do convite do Google e moram só aqui. */
+  notes?: string;
   caseSlug: string;
   ip?: string;
   userAgent?: string;
@@ -104,6 +106,7 @@ export async function upsertLead(input: {
   // invisível. Sem isso, um script enche um documento até o limite de 1 MiB do Firestore.
   const company = linhaDeVisitante(input.company, 120) || undefined;
   const jobTitle = linhaDeVisitante(input.jobTitle, 120) || undefined;
+  const notes = blocoDeVisitante(input.notes, 1500) || undefined;
   const caseSlug = input.caseSlug.slice(0, 80);
   const userAgent = input.userAgent?.slice(0, 300);
   const now = new Date();
@@ -121,6 +124,7 @@ export async function upsertLead(input: {
       requestedCases: Array.from(new Set([...existing, caseSlug])).slice(-50),
       ...(company && { company }),
       ...(jobTitle && { jobTitle }),
+      ...(notes && { lastNotes: notes, lastNotesAt: now }),
     });
     return;
   }
@@ -130,6 +134,8 @@ export async function upsertLead(input: {
     emailDomain: email.split("@")[1] ?? "",
     company: company ?? null,
     jobTitle: jobTitle ?? null,
+    lastNotes: notes ?? null,
+    ...(notes && { lastNotesAt: now }),
     firstSeenAt: now,
     lastSeenAt: now,
     requestedCases: [caseSlug],
