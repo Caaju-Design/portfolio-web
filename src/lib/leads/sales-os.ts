@@ -82,7 +82,10 @@ export type EventoDoLead =
 /** `falhou` = OS fora ou rede (vale tentar de novo); `recusado` = o contrato disse não. */
 export type Envio = { ok: RespostaDoSales } | { erro: "sem-segredo" | "recusado" | "falhou" };
 
-export async function enviarBruto(caminho: string, dados: unknown): Promise<Envio> {
+export const enviarBruto = (caminho: string, dados: unknown): Promise<Envio> => postarAssinado(`${BASE}${caminho}`, dados);
+
+/** POST assinado com o `SALES_LEADS_SEGREDO` (direção site → OS). Duas tentativas. */
+async function postarAssinado(url: string, dados: unknown): Promise<Envio> {
   const segredo = process.env.SALES_LEADS_SEGREDO;
   if (!segredo) return { erro: "sem-segredo" };
 
@@ -90,7 +93,7 @@ export async function enviarBruto(caminho: string, dados: unknown): Promise<Envi
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
     const carimbo = String(Math.floor(Date.now() / 1000));
     try {
-      const r = await fetch(`${BASE}${caminho}`, {
+      const r = await fetch(url, {
         method: "POST",
         signal: AbortSignal.timeout(TEMPO_MAXIMO_MS),
         headers: {
@@ -124,3 +127,24 @@ export function registrarEvento(idExterno: string, evento: EventoDoLead) {
   if (!ID_EXTERNO.test(idExterno)) return Promise.resolve(null);
   return enviar(`/${idExterno}/eventos`, evento);
 }
+
+/**
+ * Pedido de acesso a case em modo `aprovacao` (ADR-043). Vai para a fila de aprovação do
+ * Sales; a Manu decide lá e o OS devolve a decisão assinada em `/api/access/decisao`.
+ * Mesmo segredo e mesmo formato do lead: a rota do OS é só de inserção.
+ */
+const BASE_ACESSOS = process.env.SALES_ACESSOS_URL ?? "https://os.caaju.com.br/sales/api/acessos";
+
+export type PedidoDeAcessoParaSales = {
+  pedidoId: string;
+  caseSlug: string;
+  /** Verificado: a pessoa abriu o link mágico neste e-mail. */
+  email: string;
+  empresa: string;
+  cargo: string;
+  criadoEm: string;
+  /** Época da política quando o pedido nasceu. Aprovação vale só nesta época. */
+  epoca: number;
+};
+
+export const enviarPedidoDeAcesso = (p: PedidoDeAcessoParaSales) => postarAssinado(BASE_ACESSOS, p);

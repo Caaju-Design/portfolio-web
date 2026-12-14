@@ -81,6 +81,8 @@ export default defineConfig({
       // Efeito colateral aceito: em CI o `logAccess({action:"requested"})` nao
       // roda, porque vem depois do envio. Nenhum teste depende disso hoje — mas
       // se um dia depender, e aqui que a explicacao mora.
+      // ADR-043: o e2e faz o papel do Sales e assina política/decisão com este valor.
+      SALES_ACESSO_SEGREDO: "segredo-de-teste-e2e",
       N8N_MAGIC_LINK_WEBHOOK_URL: "",
       N8N_WEBHOOK_SECRET: "",
     },

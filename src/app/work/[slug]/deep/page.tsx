@@ -1,8 +1,10 @@
-import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 
-import { SESSION_COOKIE, adminAuth, adminDb } from "@/lib/firebase/admin";
+import { adminDb } from "@/lib/firebase/admin";
+import { avaliarAcesso } from "@/lib/acesso/avaliar";
+import { politicaDoCase } from "@/lib/acesso/politica";
+import { AcessoEmEspera } from "./AcessoEmEspera";
 import { logAccess } from "@/lib/audit";
 import { Section, SectionHeader } from "@/components/ui/Section";
 import { CasoNoSeuSetor } from "@/components/gerativo/CasoNoSeuSetor";
@@ -10,16 +12,16 @@ import { CasoNoSeuSetor } from "@/components/gerativo/CasoNoSeuSetor";
 /**
  * A AUTORIDADE DE SEGURANÇA MORA AQUI.
  *
- * O proxy.ts só checou se existe um cookie. Aqui verificamos assinatura,
- * expiração e revogação com o Admin SDK, conferimos a claim do case, e
- * SÓ ENTÃO buscamos o conteúdo. Nada restrito é lido do banco antes disso.
+ * O proxy.ts só põe cabeçalhos. Aqui `avaliarAcesso` confere, no servidor, a
+ * prova que o modo do case exige (ADR-043: livre, magic-link, senha ou
+ * aprovação pelo Sales) e SÓ ENTÃO buscamos o conteúdo. Nada restrito é lido
+ * do banco antes disso.
  *
  * Retornamos notFound() em vez de 403 de propósito: 403 confirmaria que o
  * case existe, permitindo enumeração. 404 não confirma nada.
  *
- * Exceção deliberada: visitante já autenticado que pede um case ainda não
- * liberado é redirecionado ao gate, não 404. Ele já provou o e-mail, e a
- * existência do case já é pública em /work. Ver o comentário abaixo.
+ * Case publicado sem prova suficiente vai para o gate, não 404: a existência
+ * dele já é pública em /work. Pedido em aprovação mostra "aguardando".
  */
 
 export const runtime = "nodejs";
@@ -36,51 +38,42 @@ export default async function DeepCasePage({
 }) {
   const { slug } = await params;
 
-  const session = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!session) notFound();
+  // ADR-043: o modo vem do Sales (ou do `deepAccess` do seed, se o Sales ainda não disse
+  // nada). Case inexistente, rascunho ou sem camada privada: 404, igual para todos.
+  const politica = await politicaDoCase(slug);
+  if (!politica || politica.modo === "sem-material") notFound();
 
-  let decoded;
-  try {
-    decoded = await adminAuth().verifySessionCookie(session, true); // true = checa revogação
-  } catch {
-    notFound();
-  }
+  const veredito = await avaliarAcesso(slug, politica);
 
-  // A concessao mora no Firestore, nao no token — ver a rota /api/access/session.
-  // Custo: uma leitura por documento, por ID, sem query e sem indice.
-  const userSnap = await adminDb().collection("clientUsers").doc(decoded.uid).get();
-  const allowed = (userSnap.data()?.caseAccess as string[] | undefined) ?? [];
-
-  if (!allowed.includes(slug)) {
-    // Visitante AUTENTICADO pedindo um case que ele ainda nao liberou.
-    //
-    // Aqui 404 protegeria nada e custaria caro: /work lista os tres cases
-    // publicamente, com selo "Client access". A existencia deste case ja e
-    // publica. Devolver "This page doesn't exist" para quem ja entregou o
-    // e-mail e passou pela verificacao faz o lead concluir que o site quebrou.
-    //
-    // Para quem NAO tem sessao, o 404 continua — e o proxy nem chega aqui.
+  if (veredito.tipo === "entrar") {
+    // A existencia do case ja e publica em /work (selo "Client access"). Mandar para o gate
+    // diz o mesmo que o card, e o gate mostra o formulario certo para o modo do case.
     redirect(`/access?next=/work/${slug}/deep`);
   }
+  if (veredito.tipo === "aguardando" || veredito.tipo === "negado") {
+    return <AcessoEmEspera tipo={veredito.tipo} />;
+  }
 
+  // SÓ AGORA o documento completo (com o material restrito) é lido.
   const snap = await adminDb().collection("cases").doc(slug).get();
   const data = snap.data();
-  if (!data || data.deepAccess === "open") notFound();
+  if (!data) notFound();
 
   await logAccess({
     action: "viewed",
-    email: decoded.email ?? "unknown",
-    uid: decoded.uid,
+    email: veredito.quem || "anonymous",
     caseSlug: slug,
+    reason: veredito.via,
   });
 
-  const viewer = decoded.email ?? "";
+  const viewer = veredito.quem;
+  const livre = veredito.via === "livre";
 
   return (
     <div className="relative">
       {/* Watermark nominal. Não impede print — faz o print carregar o nome
           de quem vazou. Controle de dissuasão, não de prevenção. */}
-      <div
+      {!livre && <div
         aria-hidden
         className="pointer-events-none fixed inset-0 z-40 select-none overflow-hidden opacity-[0.045]"
       >
@@ -91,11 +84,11 @@ export default async function DeepCasePage({
             </span>
           ))}
         </div>
-      </div>
+      </div>}
 
       <Section spacing="loose">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary-text">
-          Confidential · {viewer}
+          {livre ? "Full case" : `Confidential · ${viewer}`}
         </p>
         <h1 className="mt-4 text-h1">{data.title as string}</h1>
         <p className="mt-5 max-w-2xl text-lead text-muted text-pretty">
@@ -135,10 +128,12 @@ export default async function DeepCasePage({
           </div>
         </div>
 
-        <p className="mt-20 border-t border-border pt-8 text-xs text-subtle">
-          This material is shared under NDA. Your access was logged on{" "}
-          {new Date().toLocaleDateString("en-GB")}. Please do not redistribute.
-        </p>
+        {!livre && (
+          <p className="mt-20 border-t border-border pt-8 text-xs text-subtle">
+            This material is shared under NDA. Your access was logged on{" "}
+            {new Date().toLocaleDateString("en-GB")}. Please do not redistribute.
+          </p>
+        )}
       </Section>
     </div>
   );

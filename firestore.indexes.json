@@ -123,6 +123,33 @@
       "fieldPath": "deleteAfter",
       "ttl": true,
       "indexes": []
+    },
+    {
+      "collectionGroup": "caseAccessRequests",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "salesEvents",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "casePolicies",
+      "fieldPath": "*",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "caseAccessRequests",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "salesEvents",
+      "fieldPath": "deleteAfter",
+      "ttl": true,
+      "indexes": []
     }
   ]
 }

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Section } from "@/components/ui/Section";
+import { redirect } from "next/navigation";
+
+import { politicaDoCase } from "@/lib/acesso/politica";
 import { AccessForm } from "./AccessForm";
+import { SenhaForm } from "./SenhaForm";
 
 export const metadata: Metadata = {
   title: "Request access",
@@ -15,7 +19,13 @@ export default async function AccessPage({
   const { next } = await searchParams;
 
   // Extrai o slug do path pedido: /work/<slug>/deep
-  const caseSlug = next?.match(/^\/work\/([^/]+)\/deep$/)?.[1] ?? "";
+  const caseSlug = next?.match(/^\/work\/([a-z0-9-]{1,80})\/deep$/)?.[1] ?? "";
+
+  // ADR-043: o formulário depende do modo que o Sales definiu para o case. Slug que não
+  // existe cai no formulário de e-mail, como sempre: o gate não confirma se o case existe.
+  const politica = caseSlug ? await politicaDoCase(caseSlug) : null;
+  const modo = politica?.modo ?? "magic-link";
+  if (modo === "livre") redirect(`/work/${caseSlug}/deep`);
 
   return (
     <Section spacing="loose">
@@ -30,11 +40,15 @@ export default async function AccessPage({
           access, because that&apos;s what those agreements require.
         </p>
         <p className="mt-4 text-sm text-subtle">
-          No password to share around. You get a link tied to your address, valid for 15 minutes.
+          {modo === "senha"
+            ? "This one is shared with a password. If you were given one, enter it below."
+            : modo === "aprovacao"
+              ? "Confirm your email with a link, valid for 15 minutes. Then I review each request by hand before the case opens."
+              : "No password to share around. You get a link tied to your address, valid for 15 minutes."}
         </p>
 
         <div className="mt-10">
-          <AccessForm caseSlug={caseSlug} />
+          {modo === "senha" ? <SenhaForm caseSlug={caseSlug} /> : <AccessForm caseSlug={caseSlug} />}
         </div>
       </div>
     </Section>

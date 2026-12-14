@@ -7,6 +7,8 @@ import { FieldValue } from "firebase-admin/firestore";
 
 import { SESSION_COOKIE, SESSION_MAX_AGE_MS, adminAuth, adminDb } from "@/lib/firebase/admin";
 import { logAccess } from "@/lib/audit";
+import { pedirAcesso } from "@/lib/acesso/pedidos";
+import { politicaDoCase } from "@/lib/acesso/politica";
 
 export const runtime = "nodejs";
 
@@ -43,31 +45,43 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, message: "Link expired." }, { status: 401 });
     }
 
-    // A concessao vive no Firestore, NAO em custom claim do token.
-    //
-    // Custom claim so entra no token no momento da emissao. O codigo anterior
-    // chamava setCustomUserClaims e logo depois createSessionCookie(idToken)
-    // com o MESMO token de antes — o cookie nascia sem a claim, e a pagina
-    // protegida devolvia 404 para todo mundo, sempre. O gate nunca abriu.
-    //
-    // Guardar no banco tambem resolve revogacao: claim fica congelada no token
-    // por ate uma hora, entao tirar o acesso de alguem a material sob NDA so
-    // valeria no proximo refresh. Aqui, apagar o slug do documento derruba o
-    // acesso na requisicao seguinte.
-    //
-    // arrayUnion em vez de ler-modificar-gravar: dois pedidos simultaneos nao
-    // se sobrescrevem.
-    await adminDb()
-      .collection("clientUsers")
-      .doc(decoded.uid)
-      .set(
-        {
-          email: decoded.email ?? null,
-          caseAccess: FieldValue.arrayUnion(caseSlug),
-          lastGrantedAt: new Date(),
-        },
-        { merge: true },
-      );
+    // ADR-043: o que a sessão concede depende do modo que o Sales definiu para o case.
+    //   magic-link → concede aqui (como sempre foi), presa à época da política
+    //   aprovacao  → NÃO concede: abre o pedido e avisa o Sales; quem libera é a Manu
+    //   livre/senha/sem-material → nada a conceder; a sessão serve só de identidade
+    const politica = await politicaDoCase(caseSlug);
+    let resultado: "concedido" | "aguardando" | "sem-concessao" = "sem-concessao";
+
+    if (politica?.modo === "magic-link") {
+      // A concessao vive no Firestore, NAO em custom claim do token.
+      //
+      // Custom claim so entra no token no momento da emissao. O codigo anterior
+      // chamava setCustomUserClaims e logo depois createSessionCookie(idToken)
+      // com o MESMO token de antes — o cookie nascia sem a claim, e a pagina
+      // protegida devolvia 404 para todo mundo, sempre. O gate nunca abriu.
+      //
+      // Guardar no banco tambem resolve revogacao: apagar o slug (ou subir a
+      // epoca no Sales) derruba o acesso na requisicao seguinte.
+      //
+      // arrayUnion em vez de ler-modificar-gravar: dois pedidos simultaneos nao
+      // se sobrescrevem.
+      await adminDb()
+        .collection("clientUsers")
+        .doc(decoded.uid)
+        .set(
+          {
+            email: decoded.email ?? null,
+            caseAccess: FieldValue.arrayUnion(caseSlug),
+            acessos: { [caseSlug]: { via: "magic-link", epoca: politica.epoca, em: new Date() } },
+            lastGrantedAt: new Date(),
+          },
+          { merge: true },
+        );
+      resultado = "concedido";
+    } else if (politica?.modo === "aprovacao" && decoded.email) {
+      const status = await pedirAcesso({ uid: decoded.uid, email: decoded.email, caseSlug, epoca: politica.epoca });
+      resultado = status === "aprovado" ? "concedido" : "aguardando";
+    }
 
     const sessionCookie = await auth.createSessionCookie(idToken, {
       expiresIn: SESSION_MAX_AGE_MS,
@@ -82,7 +96,8 @@ export async function POST(request: NextRequest) {
     });
 
     await logAccess({
-      action: "granted",
+      action: resultado === "concedido" ? "granted" : "requested",
+      reason: `${politica?.modo ?? "sem-case"}:${resultado}`,
       email: decoded.email ?? "unknown",
       uid: decoded.uid,
       caseSlug,
@@ -90,7 +105,7 @@ export async function POST(request: NextRequest) {
       userAgent,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, resultado });
   } catch (error) {
     console.error("[access/session] verificação falhou", (error as { code?: string })?.code ?? (error as Error)?.name ?? "desconhecido");
     return NextResponse.json({ ok: false }, { status: 401 });

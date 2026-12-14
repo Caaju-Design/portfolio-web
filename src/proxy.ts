@@ -19,18 +19,23 @@ import { SESSION_COOKIE } from "@/lib/firebase/admin.constants";
  * Ver docs/security-architecture.md §5 e §6.
  */
 
-const PROTECTED = [/^\/work\/[^/]+\/deep$/, /^\/client(\/|$)/];
+const PROTECTED = [/^\/client(\/|$)/];
+const CASE_PRIVADO = /^\/work\/[^/]+\/deep$/;
 
 export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+  const casePrivado = CASE_PRIVADO.test(pathname);
 
-  if (!PROTECTED.some((pattern) => pattern.test(pathname))) {
+  if (!casePrivado && !PROTECTED.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next();
   }
 
+  // ADR-043: a camada privada do case NÃO é barrada aqui. O modo vem do Sales e pode ser
+  // `livre` (sem cookie nenhum) ou `senha` (cookie de passe, não de sessão), e o Edge não lê
+  // o Firestore. Quem decide é o Server Component; aqui só os cabeçalhos de sigilo.
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
-  if (!hasSession) {
+  if (!casePrivado && !hasSession) {
     const url = request.nextUrl.clone();
     url.pathname = "/access";
     url.search = "";

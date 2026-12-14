@@ -84,6 +84,25 @@ const CASES = [
     status: "published",
     order: 3,
   },
+  // ADR-043: case só do e2e do controle de acesso pelo Sales. A política dele muda durante o
+  // teste (senha, aprovação); isolado aqui para não mexer no gate dos outros.
+  {
+    slug: "sigilo",
+    title: "Sigilo",
+    headline: "Access controlled from Sales.",
+    client: "Confidential",
+    industry: "Fintech",
+    year: 2026,
+    role: "Design Lead",
+    duration: "3 months",
+    categories: ["B2B SaaS"],
+    services: ["Product design"],
+    deepAccess: "gated",
+    signals: [],
+    seoDescription: "Sigilo case study.",
+    status: "published",
+    order: 9,
+  },
   // O case real, inteiro: e o unico com blocos publicos, e o e2e confere que eles renderizam.
   casamento,
 ];
