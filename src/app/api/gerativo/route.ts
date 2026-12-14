@@ -1,5 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 
+import { ipDoCliente } from "@/lib/ip";
+
 import { esquemaDeResposta, type Resposta } from "@/lib/gerativo/catalogo";
 import {
   ativo,
@@ -15,7 +17,7 @@ import { limparSaida } from "@/lib/gerativo/saida";
 import { gerar } from "@/lib/gerativo/openrouter";
 import { PaginaInacessivel } from "@/lib/gerativo/buscar-pagina";
 import { criarLeadComFila, drenarFila, registrarAuditoriaComFila } from "@/lib/leads/fila";
-import { ID_EXTERNO, novoIdExterno } from "@/lib/leads/sales-os";
+import { leadDoSelo, novoIdExterno, seloDoLead } from "@/lib/leads/sales-os";
 import { RECURSOS } from "@/lib/gerativo/recursos";
 import { pareceRobo } from "@/lib/gerativo/robo";
 import { TERMO_VERSAO } from "@/lib/gerativo/termo";
@@ -27,7 +29,8 @@ export const runtime = "nodejs";
  *
  * Corpo: `{ recurso, termo, entrada }`. Resposta: `{ origem, blocos, aviso?, lead? }`, onde
  * `origem` diz de onde veio — `modelo`, `cache` ou `estatico` —, `blocos` segue o catálogo
- * do caaju-ui e `lead` é o `idExterno` do card criado no Sales do OS (só na proposta).
+ * do caaju-ui e `lead` é o SELO do card criado no Sales do OS (ADR-042: `idExterno.hora.selo`,
+ * nunca o id puro; o navegador só guarda e devolve).
  *
  * 🔴 Sem o termo vigente aceito, 428 e nada acontece. O cliente mostra o termo antes; isto
  *    é a garantia do lado de cá, para quem chamar a rota direto.
@@ -69,7 +72,7 @@ function deOutroSite(request: NextRequest): boolean {
   }
 }
 
-const ipDe = (request: NextRequest) => request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+const ipDe = (request: NextRequest) => ipDoCliente(request.headers);
 
 export async function POST(request: NextRequest) {
   if (deOutroSite(request)) return NextResponse.json({ erro: "origem" }, { status: 403 });
@@ -101,8 +104,8 @@ export async function POST(request: NextRequest) {
   let lead: string | undefined;
   if (recurso.briefing && aviso !== AVISOS.pedidos && aviso !== AVISOS.robo) {
     // ADR-040: a auditoria entra no card que a proposta já criou nesta aba, se houver.
-    const existente =
-      recurso.enriquecer && typeof corpo.lead === "string" && ID_EXTERNO.test(corpo.lead) ? corpo.lead : undefined;
+    // ADR-042: só vale o selo que este servidor deu a esta aba (48 h), nunca um id solto.
+    const existente = recurso.enriquecer ? (leadDoSelo(corpo.lead) ?? undefined) : undefined;
     if (existente) {
       lead = existente;
     } else if (await consumirLead(ipDe(request))) {
@@ -128,7 +131,8 @@ export async function POST(request: NextRequest) {
   // Pendência 47: o que ficou na fila (OS fora do ar) sai aos poucos, depois da resposta.
   after(drenarFila);
 
-  return NextResponse.json({ origem, ...(aviso ? { aviso } : {}), ...(lead ? { lead } : {}), ...resposta });
+  const selo = lead ? seloDoLead(lead) : undefined;
+  return NextResponse.json({ origem, ...(aviso ? { aviso } : {}), ...(selo ? { lead: selo } : {}), ...resposta });
 }
 
 type Saida = { resposta: Resposta; origem: "modelo" | "cache" | "estatico"; aviso?: string };

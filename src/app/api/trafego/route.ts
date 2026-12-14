@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ipDoCliente } from "@/lib/ip";
+
 import { site } from "@/lib/site";
 import { registrarPaginaVista } from "@/lib/trafego/registrar";
 
@@ -41,7 +43,7 @@ export async function POST(request: NextRequest) {
       referer: corpo.r,
       temUtm: corpo.u === true,
       webdriver: corpo.w,
-      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "",
+      ip: ipDoCliente(request.headers),
       userAgent: request.headers.get("user-agent"),
       hostDoSite: new URL(site.url).hostname,
     });

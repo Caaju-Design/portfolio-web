@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
+import { linhaDeVisitante } from "@/lib/texto-de-visitante";
 
 /**
  * Audit log + push para o n8n.
@@ -44,6 +45,9 @@ export async function logAccess(event: AccessEvent): Promise<void> {
   const now = new Date();
   const record = {
     ...event,
+    // ADR-042: o que vem do cliente tem teto antes de ir para o banco de operação.
+    ...(event.caseSlug !== undefined && { caseSlug: event.caseSlug.slice(0, 80) }),
+    ...(event.userAgent !== undefined && { userAgent: event.userAgent.slice(0, 300) }),
     email: event.email.toLowerCase(),
     emailDomain: event.email.toLowerCase().split("@")[1] ?? "",
     timestamp: now,
@@ -96,6 +100,12 @@ export async function upsertLead(input: {
 }): Promise<void> {
   const email = input.email.toLowerCase();
   const id = Buffer.from(email).toString("base64url");
+  // ADR-042: o que o visitante digitou entra no banco de operação com teto e sem lixo
+  // invisível. Sem isso, um script enche um documento até o limite de 1 MiB do Firestore.
+  const company = linhaDeVisitante(input.company, 120) || undefined;
+  const jobTitle = linhaDeVisitante(input.jobTitle, 120) || undefined;
+  const caseSlug = input.caseSlug.slice(0, 80);
+  const userAgent = input.userAgent?.slice(0, 300);
   const now = new Date();
 
   const deleteAfter = monthsFromNow(LEAD_RETENTION_MONTHS, now);
@@ -107,9 +117,10 @@ export async function upsertLead(input: {
     const existing = (snap.data()?.requestedCases as string[] | undefined) ?? [];
     await ref.update({
       lastSeenAt: now,
-      requestedCases: Array.from(new Set([...existing, input.caseSlug])),
-      ...(input.company && { company: input.company }),
-      ...(input.jobTitle && { jobTitle: input.jobTitle }),
+      // ADR-042: no máximo 50 cases lembrados; a lista não cresce sem fim.
+      requestedCases: Array.from(new Set([...existing, caseSlug])).slice(-50),
+      ...(company && { company }),
+      ...(jobTitle && { jobTitle }),
     });
     return;
   }
@@ -117,15 +128,15 @@ export async function upsertLead(input: {
   await ref.set({
     email,
     emailDomain: email.split("@")[1] ?? "",
-    company: input.company ?? null,
-    jobTitle: input.jobTitle ?? null,
+    company: company ?? null,
+    jobTitle: jobTitle ?? null,
     firstSeenAt: now,
     lastSeenAt: now,
-    requestedCases: [input.caseSlug],
+    requestedCases: [caseSlug],
     source: "unknown",
     status: "requested",
     ip: input.ip ?? null,
-    userAgent: input.userAgent ?? null,
+    userAgent: userAgent ?? null,
     consent: { given: true, at: now, policyVersion: "2026-08" },
     deleteAfter,
   });

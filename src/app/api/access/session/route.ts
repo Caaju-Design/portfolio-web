@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ipDoCliente } from "@/lib/ip";
+
 import { FieldValue } from "firebase-admin/firestore";
 
 import { SESSION_COOKIE, SESSION_MAX_AGE_MS, adminAuth, adminDb } from "@/lib/firebase/admin";
@@ -14,7 +16,7 @@ export const runtime = "nodejs";
  * cookie HttpOnly, e concede a claim de acesso ao case solicitado.
  */
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = ipDoCliente(request.headers) || "unknown";
   const userAgent = request.headers.get("user-agent") ?? "unknown";
 
   let idToken: string | undefined;
@@ -26,6 +28,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (!idToken || !caseSlug) return NextResponse.json({ ok: false }, { status: 400 });
+  // ADR-042: só slug no formato dos cases entra no `caseAccess` (sem lixo arbitrário no banco).
+  if (typeof idToken !== "string" || typeof caseSlug !== "string" || !/^[a-z0-9-]{1,80}$/.test(caseSlug)) {
+    return NextResponse.json({ ok: false }, { status: 400 });
+  }
 
   try {
     const auth = adminAuth();
@@ -86,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[access/session] verificação falhou", error);
+    console.error("[access/session] verificação falhou", (error as { code?: string })?.code ?? (error as Error)?.name ?? "desconhecido");
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 }

@@ -1,21 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ipDoCliente } from "@/lib/ip";
+
 import { createBooking, getAvailableSlots } from "@/lib/booking";
 import { logAccess, upsertLead } from "@/lib/audit";
 import { checkRateLimit, classifyEmail } from "@/lib/rate-limit";
-import { registrarEvento } from "@/lib/leads/sales-os";
+import { leadDoSelo, registrarEvento } from "@/lib/leads/sales-os";
+import { blocoDeVisitante, fusoDeVisitante, linhaDeVisitante } from "@/lib/texto-de-visitante";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = ipDoCliente(request.headers) || "unknown";
   const userAgent = request.headers.get("user-agent") ?? "unknown";
 
+  // ADR-042: tudo `unknown` até passar pela limpeza; nada do corpo segue cru.
   let body: {
-    start?: string; name?: string; email?: string;
-    company?: string; notes?: string; timeZone?: string; website?: string;
-    /** `idExterno` do card da proposta-relâmpago, só quando a pessoa marcou "anexar" (ADR-037). */
-    lead?: string;
+    start?: unknown; name?: unknown; email?: unknown;
+    company?: unknown; notes?: unknown; timeZone?: unknown; website?: unknown;
+    /** Selo do card da proposta-relâmpago (ADR-042), só quando a pessoa marcou "anexar". */
+    lead?: unknown;
   };
   try {
     body = await request.json();
@@ -25,9 +29,14 @@ export async function POST(request: NextRequest) {
 
   if (body.website) return NextResponse.json({ ok: true }); // honeypot
 
-  const email = body.email?.trim().toLowerCase() ?? "";
-  const name = body.name?.trim() ?? "";
-  const start = body.start ?? "";
+  // ADR-042: nome e empresa numa linha, sem link e sem caractere invisível; notas com tamanho.
+  // Vão para o convite do Google Agenda (escapados lá), para o Firestore e para o card.
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "";
+  const name = linhaDeVisitante(body.name, 120);
+  const company = linhaDeVisitante(body.company, 120);
+  const notes = blocoDeVisitante(body.notes, 1500);
+  const timeZone = fusoDeVisitante(body.timeZone);
+  const start = typeof body.start === "string" ? body.start.slice(0, 40) : "";
 
   if (!email || !name || !start) {
     return NextResponse.json({ ok: false, message: "Missing fields." }, { status: 400 });
@@ -62,13 +71,13 @@ export async function POST(request: NextRequest) {
       startIso: start,
       name,
       email,
-      company: body.company,
-      notes: body.notes,
-      visitorTimeZone: body.timeZone,
+      company: company || undefined,
+      notes: notes || undefined,
+      visitorTimeZone: timeZone || undefined,
     });
 
     await upsertLead({
-      email, company: body.company, caseSlug: "booking", ip, userAgent,
+      email, company: company || undefined, caseSlug: "booking", ip, userAgent,
     });
     await logAccess({
       action: "granted", email, caseSlug: "booking", ip, userAgent, reason: "call-booked",
@@ -77,18 +86,21 @@ export async function POST(request: NextRequest) {
     // ADR-037: a pessoa marcou "anexar o escopo". O card anônimo no Sales do OS ganha o
     // contato e vai para "Conversa agendada". Falhou? A reunião já está marcada e o lead
     // continua na Firestore de operação via upsertLead — o card só fica anônimo.
-    if (typeof body.lead === "string") {
-      await registrarEvento(body.lead, {
+    // ADR-042: só o selo que este servidor deu à aba abre o card; id solto não anexa contato.
+    const lead = leadDoSelo(body.lead);
+    if (lead) {
+      await registrarEvento(lead, {
         tipo: "agendou",
         em: new Date().toISOString(),
-        contato: { nome: name.slice(0, 120), email, empresa: (body.company ?? "").trim().slice(0, 120) },
+        contato: { nome: name, email, empresa: company },
         reuniao: start,
       });
     }
 
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
-    console.error("[booking/create]", error);
+    // ADR-042: só o resumo; o objeto de erro pode carregar o evento com nome e e-mail.
+    console.error("[booking/create]", (error as Error)?.message ?? "desconhecido");
     return NextResponse.json(
       { ok: false, message: "Couldn't complete the booking. Please email me instead." },
       { status: 500 },

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { esquemaDeResposta } from "./catalogo.ts";
 import { limparTexto } from "./higiene.ts";
 import { limparSaida } from "./saida.ts";
+import { site } from "../site.ts";
 import { origemDe } from "./origem.ts";
 import { enderecoProibido, urlAceita } from "./url-segura.ts";
 import { extrair } from "./extrair.ts";
@@ -171,7 +172,8 @@ test("ssrf: endereço privado, local, metadados e mapeado são barrados", () => 
 });
 
 test("ssrf: a auditoria não aponta para a infra da Caáju (ADR-041)", () => {
-  for (const u of ["https://os.caaju.com.br/sales/api/leads", "https://n8n.caaju.com.br/webhook", "https://caaju.com.br/"]) {
+  const nosso = new URL(site.url).hostname;
+  for (const u of [`https://os.${nosso}/sales/api/leads`, `https://n8n.${nosso}/webhook`, `https://${nosso}/`]) {
     assert.equal(urlAceita(u), null, u);
   }
   assert.ok(urlAceita("https://cliente.com.br/") !== null);
@@ -216,4 +218,13 @@ test("saída: o modelo não consegue escrever contato nem link (ADR-041)", () =>
   assert.equal((limpo.blocos[1] as { cores: { hex: string }[] }).cores[0].hex, "#101014");
   assert.equal((limpo.blocos[2] as { destino: string }).destino, "agendar");
   assert.notEqual(limpo, sujo, "não muta a entrada");
+});
+
+test("saída: domínio solto vira [link], o nosso passa (ADR-042)", () => {
+  const r = limparSaida({ blocos: [{ tipo: "texto", texto: "Pay at pix-caaju.com/pagar or caaju-suporte.com.br, details on caaju.com.br/call." }] });
+  const t = (r.blocos[0] as { texto: string }).texto;
+  assert.ok(!t.includes("pix-caaju.com") && !t.includes("caaju-suporte"), t);
+  assert.ok(t.includes("caaju.com.br/call"), t);
+  const normal = (limparSaida({ blocos: [{ tipo: "texto", texto: "We map flows in Node.js and Figma, e.g. onboarding." }] }).blocos[0] as { texto: string }).texto;
+  assert.equal(normal, "We map flows in Node.js and Figma, e.g. onboarding.");
 });

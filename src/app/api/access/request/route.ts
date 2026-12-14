@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ipDoCliente } from "@/lib/ip";
+
 import { adminAuth } from "@/lib/firebase/admin";
 import { logAccess, upsertLead } from "@/lib/audit";
 import { checkRateLimit, classifyEmail } from "@/lib/rate-limit";
@@ -22,7 +24,7 @@ export const runtime = "nodejs";
 const GENERIC_OK = { ok: true as const, message: "If everything checks out, the link is on its way." };
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = ipDoCliente(request.headers) || "unknown";
   const userAgent = request.headers.get("user-agent") ?? "unknown";
 
   let body: { email?: string; company?: string; jobTitle?: string; caseSlug?: string; website?: string };
@@ -37,12 +39,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(GENERIC_OK);
   }
 
-  const email = body.email?.trim().toLowerCase() ?? "";
-  const caseSlug = body.caseSlug?.trim() ?? "";
+  // ADR-042: tipo e formato antes de tudo. Slug fora do formato dos cases não gera link nem
+  // grava nada (resposta genérica, como sempre, para não ensinar o que passa).
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "";
+  const caseSlug = typeof body.caseSlug === "string" ? body.caseSlug.trim() : "";
 
   if (!email || !caseSlug) {
     return NextResponse.json({ ok: false, message: "Missing fields." }, { status: 400 });
   }
+  if (!/^[a-z0-9-]{1,80}$/.test(caseSlug)) return NextResponse.json(GENERIC_OK);
 
   const verdict = classifyEmail(email);
   if (verdict === "invalid" || verdict === "disposable") {
@@ -68,7 +73,7 @@ export async function POST(request: NextRequest) {
     await dispatchMagicLinkEmail({ email, link, caseSlug });
     await logAccess({ action: "requested", email, caseSlug, ip, userAgent });
   } catch (error) {
-    console.error("[access/request] falhou", error);
+    console.error("[access/request] falhou", (error as Error)?.message ?? "desconhecido");
     // Resposta genérica mesmo em erro — não expõe estado interno.
   }
 
@@ -103,8 +108,8 @@ async function dispatchMagicLinkEmail(payload: { email: string; link: string; ca
   // erro era indistinguivel de sucesso: o visitante lia "the link is on its
   // way" e o e-mail nunca saia. Custou uma tarde de diagnostico.
   if (!response.ok) {
-    throw new Error(
-      `n8n recusou o envio do magic link: ${response.status} ${await response.text()}`,
-    );
+    // ADR-042: só o status. O corpo de erro do n8n pode ecoar o payload, e o payload tem o
+    // LINK MÁGICO: no log, ele vira login de outra pessoa na mão de quem lê log.
+    throw new Error(`n8n recusou o envio do magic link: ${response.status}`);
   }
 }

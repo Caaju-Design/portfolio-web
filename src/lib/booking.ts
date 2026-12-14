@@ -2,6 +2,7 @@ import "server-only";
 
 import { getGoogleAccessToken } from "@/lib/google-auth";
 import { partsInZone, zonedToUtc } from "@/lib/timezone";
+import { escaparHtml } from "@/lib/texto-de-visitante";
 
 const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar";
 
@@ -58,7 +59,15 @@ async function api(path: string, init?: RequestInit) {
       ...init?.headers,
     },
   });
-  if (!res.ok) throw new Error(`${path} → ${res.status} ${await res.text()}`);
+  if (!res.ok) {
+    // ADR-042: só o código e o `status` do Google. O corpo do erro pode repetir o evento
+    // (nome, e-mail de quem agendou) e este texto acaba no log da Vercel.
+    const status = await res
+      .json()
+      .then((c: { error?: { status?: unknown } }) => String(c?.error?.status ?? ""))
+      .catch(() => "");
+    throw new Error(`google agenda → ${res.status} ${status}`.trim());
+  }
   return res.json();
 }
 
@@ -227,14 +236,16 @@ export async function createBooking(input: {
   const start = new Date(input.startIso);
   const end = new Date(start.getTime() + bookingConfig.durationMinutes * 60_000);
 
+  // ADR-042: a descrição do Google Agenda interpreta HTML e o convite sai por e-mail da
+  // conta da Caáju. Tudo que veio do visitante entra ESCAPADO: `<a href>` vira texto.
   const description = [
     "Booked from caaju.com.br",
     "",
-    `Name: ${input.name}`,
-    `Email: ${input.email}`,
-    input.company ? `Company: ${input.company}` : null,
-    input.visitorTimeZone ? `Timezone: ${input.visitorTimeZone}` : null,
-    input.notes ? `\nNotes:\n${input.notes}` : null,
+    `Name: ${escaparHtml(input.name)}`,
+    `Email: ${escaparHtml(input.email)}`,
+    input.company ? `Company: ${escaparHtml(input.company)}` : null,
+    input.visitorTimeZone ? `Timezone: ${escaparHtml(input.visitorTimeZone)}` : null,
+    input.notes ? `\nNotes:\n${escaparHtml(input.notes)}` : null,
   ]
     .filter(Boolean)
     .join("\n");
@@ -276,7 +287,7 @@ export async function createBooking(input: {
   } catch (error) {
     // Criar sala do Meet pode ser barrado por política. Melhor agendar sem
     // link do que perder o agendamento.
-    console.warn("[booking] Meet indisponível, criando sem conferência:", error);
+    console.warn("[booking] Meet indisponível, criando sem conferência:", (error as Error)?.name ?? "desconhecido");
     const created = await api(`${path}?sendUpdates=all`, {
       method: "POST",
       body: JSON.stringify(base),

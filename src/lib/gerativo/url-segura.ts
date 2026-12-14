@@ -1,5 +1,10 @@
 import { isIP } from "node:net";
 
+import { site } from "../site.ts";
+
+/** O domínio do site (ADR-002: vem de `site.url`), sem `www.`. */
+export const NOSSO_DOMINIO = new URL(site.url).hostname.toLowerCase().replace(/^www\./, "");
+
 /**
  * As regras puras da trava de SSRF da auditoria (ADR-040). Separado de `buscar-pagina.ts`
  * para o `node --test` rodar sem rede.
@@ -23,8 +28,8 @@ export function urlAceita(entrada: unknown): URL | null {
   if (/(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain|test|invalid|example)$/.test(host)) return null;
   // ADR-041: a auditoria é para o site do visitante, nunca para a nossa própria infra. `os.` e
   // `n8n.` têm IP público (passariam no filtro de IP), então barramos pelo nome: auditar
-  // caaju.com.br, o OS ou o n8n não é caso de uso, e fecha qualquer reflexo de página interna.
-  if (host === "caaju.com.br" || host.endsWith(".caaju.com.br")) return null;
+  // o site, o OS ou o n8n não é caso de uso, e fecha qualquer reflexo de página interna.
+  if (host === NOSSO_DOMINIO || host.endsWith(`.${NOSSO_DOMINIO}`)) return null;
   url.hash = "";
   return url;
 }

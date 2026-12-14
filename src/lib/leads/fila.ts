@@ -56,9 +56,20 @@ export async function registrarAuditoriaComFila(idExterno: string, evento: Extra
   return r.erro === "falhou" ? guardar(`${idExterno}_auditoria_${Date.parse(evento.em)}`, caminho, evento) : false;
 }
 
+/**
+ * ADR-042: no máximo uma drenagem por minuto por instância. Sem isto, com o OS fora do ar,
+ * cada pedido gerativo (até de robô, que não tem cota) segurava a função por até 10 s
+ * tentando o OS: uma enxurrada de pedidos virava conta de função e martelada no OS.
+ */
+const INTERVALO_MS = 60_000;
+let ultimaDrenagem = 0;
+
 /** Reenvia até 3 itens, do mais velho para o mais novo (lead antes do evento dele). */
 export async function drenarFila() {
   if (!configurado() || !process.env.SALES_LEADS_SEGREDO) return;
+  const agora = Date.now();
+  if (agora - ultimaDrenagem < INTERVALO_MS) return;
+  ultimaDrenagem = agora;
   try {
     const col = dbGerativo().collection("fila");
     const snap = await col.orderBy("criadoEm").limit(POR_RODADA).get();

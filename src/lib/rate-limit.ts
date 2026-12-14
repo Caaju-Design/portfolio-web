@@ -1,6 +1,7 @@
 import "server-only";
 
 import { adminDb } from "@/lib/firebase/admin";
+import { emailValido } from "@/lib/texto-de-visitante";
 
 /**
  * Rate limit por janela fixa, persistido no Firestore.
@@ -54,7 +55,7 @@ export type EmailVerdict = "corporate" | "free" | "disposable" | "invalid";
 
 export function classifyEmail(email: string): EmailVerdict {
   const normalized = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalized)) return "invalid";
+  if (!emailValido(normalized)) return "invalid";
 
   const domain = normalized.split("@")[1];
   if (DISPOSABLE_DOMAINS.has(domain)) return "disposable";
